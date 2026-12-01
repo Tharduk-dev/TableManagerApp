@@ -1,0 +1,24 @@
+{
+  "version": 2,
+  "dgSpecHash": "SH4tptF+OOQ=",
+  "success": true,
+  "projectFilePath": "/Users/tharduk/TableManager/TableManager.Api/TableManager.Api.csproj",
+  "expectedPackageFiles": [
+    "/Users/tharduk/.nuget/packages/microsoft.aspnetcore.authentication.jwtbearer/10.0.15/microsoft.aspnetcore.authentication.jwtbearer.10.0.15.nupkg.sha512",
+    "/Users/tharduk/.nuget/packages/microsoft.bcl.cryptography/10.0.2/microsoft.bcl.cryptography.10.0.2.nupkg.sha512",
+    "/Users/tharduk/.nuget/packages/microsoft.extensions.apidescription.server/10.0.0/microsoft.extensions.apidescription.server.10.0.0.nupkg.sha512",
+    "/Users/tharduk/.nuget/packages/microsoft.identitymodel.abstractions/8.19.2/microsoft.identitymodel.abstractions.8.19.2.nupkg.sha512",
+    "/Users/tharduk/.nuget/packages/microsoft.identitymodel.jsonwebtokens/8.19.2/microsoft.identitymodel.jsonwebtokens.8.19.2.nupkg.sha512",
+    "/Users/tharduk/.nuget/packages/microsoft.identitymodel.logging/8.19.2/microsoft.identitymodel.logging.8.19.2.nupkg.sha512",
+    "/Users/tharduk/.nuget/packages/microsoft.identitymodel.protocols/8.19.2/microsoft.identitymodel.protocols.8.19.2.nupkg.sha512",
+    "/Users/tharduk/.nuget/packages/microsoft.identitymodel.protocols.openidconnect/8.19.2/microsoft.identitymodel.protocols.openidconnect.8.19.2.nupkg.sha512",
+    "/Users/tharduk/.nuget/packages/microsoft.identitymodel.tokens/8.19.2/microsoft.identitymodel.tokens.8.19.2.nupkg.sha512",
+    "/Users/tharduk/.nuget/packages/microsoft.openapi/3.11.0/microsoft.openapi.3.11.0.nupkg.sha512",
+    "/Users/tharduk/.nuget/packages/swashbuckle.aspnetcore/11.0.1/swashbuckle.aspnetcore.11.0.1.nupkg.sha512",
+    "/Users/tharduk/.nuget/packages/swashbuckle.aspnetcore.swagger/11.0.1/swashbuckle.aspnetcore.swagger.11.0.1.nupkg.sha512",
+    "/Users/tharduk/.nuget/packages/swashbuckle.aspnetcore.swaggergen/11.0.1/swashbuckle.aspnetcore.swaggergen.11.0.1.nupkg.sha512",
+    "/Users/tharduk/.nuget/packages/swashbuckle.aspnetcore.swaggerui/11.0.1/swashbuckle.aspnetcore.swaggerui.11.0.1.nupkg.sha512",
+    "/Users/tharduk/.nuget/packages/system.identitymodel.tokens.jwt/8.19.2/system.identitymodel.tokens.jwt.8.19.2.nupkg.sha512"
+  ],
+  "logs": []
+}

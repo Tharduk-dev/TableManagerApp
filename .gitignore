@@ -1,0 +1,65 @@
+### Environment variables
+.env
+.env.*
+!.env.example
+
+### ASP.NET Core configuration
+appsettings.Development.json
+appsettings.Local.json
+appsettings.Production.json
+appsettings.Staging.json
+
+### Secrets and certificates
+secrets.json
+*.pfx
+*.p12
+*.key
+*.pem
+
+### Logs
+logs/
+*.log
+
+### Local databases
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+
+### Docker local configuration
+docker-compose.override.yml
+compose.override.yaml
+
+### Environment variables
+.env
+.env.*
+!.env.example
+
+### ASP.NET Core configuration
+appsettings.Development.json
+appsettings.Local.json
+appsettings.Production.json
+appsettings.Staging.json
+
+### Secrets and certificates
+secrets.json
+*.pfx
+*.p12
+*.key
+*.pem
+
+### Logs
+logs/
+*.log
+
+### Local databases
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+
+### Docker local configuration
+docker-compose.override.yml
+compose.override.yaml

@@ -1,0 +1,6 @@
+@TableManager.Api_HostAddress = http://localhost:5063
+
+GET {{TableManager.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
