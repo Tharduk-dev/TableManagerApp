@@ -1,4 +1,4 @@
-namespace TableManager.Api.DTOs;
+namespace TableManager.Contracts.DTOs;
 
 public class UserCredentials
 {

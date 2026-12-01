@@ -1,0 +1,10 @@
+{
+  "profiles": {
+    "Consola": {
+      "commandName": "Project",
+      "environmentVariables": {
+        "DOTNET_ENVIRONMENT": "Development"
+      }
+    }
+  }
+}

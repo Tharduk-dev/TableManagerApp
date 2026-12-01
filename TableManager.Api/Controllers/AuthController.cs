@@ -1,8 +1,8 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using TableManager.Api.DTOs;
-using TableManager.Api.Routing;
 using TableManager.Api.Services;
+using TableManager.Contracts.DTOs;
+using TableManager.Contracts.Routing;
 
 namespace TableManager.Api.Controllers;
 

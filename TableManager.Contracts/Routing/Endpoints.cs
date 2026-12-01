@@ -1,4 +1,4 @@
-namespace TableManager.Api.Routing;
+namespace TableManager.Contracts.Routing;
 
 public static class Endpoints
 {
@@ -8,6 +8,9 @@ public static class Endpoints
     {
         public const string BasePath = Base + "/auth";
         public const string Check =  "check";
+        
+        // Rutas para Clientes
+        public const string CheckPath = BasePath + "/"  + Check;
     }
 
     public static class Nobel

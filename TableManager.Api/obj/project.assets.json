@@ -238,6 +238,16 @@
             "related": ".xml"
           }
         }
+      },
+      "TableManager.Contracts/1.0.0": {
+        "type": "project",
+        "framework": ".NETCoreApp,Version=v10.0",
+        "compile": {
+          "bin/placeholder/TableManager.Contracts.dll": {}
+        },
+        "runtime": {
+          "bin/placeholder/TableManager.Contracts.dll": {}
+        }
       }
     }
   },
@@ -816,12 +826,18 @@
         "system.identitymodel.tokens.jwt.8.19.2.nupkg.sha512",
         "system.identitymodel.tokens.jwt.nuspec"
       ]
+    },
+    "TableManager.Contracts/1.0.0": {
+      "type": "project",
+      "path": "../TableManager.Contracts/TableManager.Contracts.csproj",
+      "msbuildProject": "../TableManager.Contracts/TableManager.Contracts.csproj"
     }
   },
   "projectFileDependencyGroups": {
     "net10.0": [
       "Microsoft.AspNetCore.Authentication.JwtBearer >= 10.0.15",
-      "Swashbuckle.AspNetCore >= 11.0.1"
+      "Swashbuckle.AspNetCore >= 11.0.1",
+      "TableManager.Contracts >= 1.0.0"
     ]
   },
   "packageFolders": {
@@ -849,7 +865,11 @@
         "net10.0": {
           "framework": "net10.0",
           "targetAlias": "net10.0",
-          "projectReferences": {}
+          "projectReferences": {
+            "/Users/tharduk/TableManager/TableManager.Contracts/TableManager.Contracts.csproj": {
+              "projectPath": "/Users/tharduk/TableManager/TableManager.Contracts/TableManager.Contracts.csproj"
+            }
+          }
         }
       },
       "warningProperties": {

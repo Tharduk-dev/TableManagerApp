@@ -42,3 +42,6 @@
 /Users/tharduk/TableManager/TableManager.Api/obj/Debug/net10.0/TableManager.Api.pdb
 /Users/tharduk/TableManager/TableManager.Api/obj/Debug/net10.0/TableManager.Api.genruntimeconfig.cache
 /Users/tharduk/TableManager/TableManager.Api/obj/Debug/net10.0/ref/TableManager.Api.dll
+/Users/tharduk/TableManager/TableManager.Api/bin/Debug/net10.0/TableManager.Contracts.dll
+/Users/tharduk/TableManager/TableManager.Api/bin/Debug/net10.0/TableManager.Contracts.pdb
+/Users/tharduk/TableManager/TableManager.Api/obj/Debug/net10.0/TableManager.Api.sourcelink.json

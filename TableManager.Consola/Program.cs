@@ -1,83 +1,122 @@
-﻿using System.Diagnostics;
-using System.Text;
-using System.Text.Json.Serialization;
+﻿using System.Text;
 using Newtonsoft.Json;
-using JsonConverter = System.Text.Json.Serialization.JsonConverter;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+using Consola.Options;
+using TableManager.Contracts.Routing;
+using Spectre.Console;
 
 namespace Consola;
 
 class Program
 {
-    static readonly HttpClient Client = new HttpClient();
+    private static HttpClient Client = null!;
     private static string jwtToken = "";
-    
     
     static async Task Main(string[] args)
     {
+        
+        var builder = Host.CreateApplicationBuilder(
+            new HostApplicationBuilderSettings
+            {
+                Args = args,
+                ContentRootPath = AppContext.BaseDirectory,
+            });
+
+        builder.Services.AddOptions<ApiOptions>()
+            .Bind(builder.Configuration.GetSection(ApiOptions.SectionName))
+            .Validate(o => Uri.TryCreate(
+                    o.BaseUrl, UriKind.Absolute, out _),
+                "Invalid BaseUrl")
+            .ValidateOnStart();
+
+        builder.Services.AddHttpClient("TableManager", (services, client) =>
+        {
+            var options = services.GetRequiredService<IOptions<ApiOptions>>().Value;
+            client.BaseAddress = new Uri(options.BaseUrl);
+        });
+        
+        using var host = builder.Build();
+        
+        Client = host.Services.GetRequiredService<IHttpClientFactory>().CreateClient("TableManager");
+        
+        
+        
+        
+        
+        
+        
+        
         while (true)
         {
-            Console.Clear();
-            Console.WriteLine("Bienvenido a TableManager");
-            Console.WriteLine("Elige una opción:");
-            Console.WriteLine("1. Entrar");
-            Console.WriteLine("2. Salir");
+            AnsiConsole.Clear();
             
-            
-            var opcion = Console.ReadLine();
+            AnsiConsole.Write(
+                new FigletText("TableManager")
+                    .Centered()
+                    .Color(Color.Cyan)
+            );
+
+            var opcion = AnsiConsole.Prompt(
+                new SelectionPrompt<string>()
+                    .Title("[bold]Menú principal[/]")
+                    .HighlightStyle(new Style(Color.Cyan))
+                    .AddChoices("Entrar", "Salir")
+            );
+
             switch (opcion)
             {
-                case "1":
+                case "Entrar":
                     await Entrar();
                     break;
-                case "2":
-                    Console.WriteLine("Hasta pronto");
+                case "Salir":
+                    AnsiConsole.MarkupLine("[green]Hasta pronto[/]");
                     return;
-                default:
-                    Console.WriteLine("Opción no válida");
-                    break;
             }
+
 
         }
     }
 
     private static async Task Entrar()
     {
-        Console.WriteLine("Autenticando...");
+        AnsiConsole.MarkupLine("[cyan]Autenticando...[/]");
         var autenticado = await Autenticar();
 
         if (!autenticado) return;
         if (string.IsNullOrEmpty(jwtToken))
         {
-            Console.WriteLine("No se ha obtenido un token válido");
+            AnsiConsole.MarkupLine("[yellow]No se ha obtenido un token válido[/]");
             return;
         }
         
         Client.DefaultRequestHeaders.Authorization =
             new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", jwtToken);
         
-        var response = await Client.GetAsync("https://localhost:7112/api/auth/check");
+        var response = await Client.GetAsync(Endpoints.Auth.CheckPath);
         if (response.IsSuccessStatusCode)
         {
-            Console.WriteLine("Bienvenido a TableManager");
+            AnsiConsole.MarkupLine("[bold cyan]Bienvenido a TableManager[/]");
         }
         else
         {
-            Console.WriteLine("Error de autenticacion");
+            AnsiConsole.MarkupLine("[bold red]Error de autenticación[/]");
         }
     }
     
     private static async Task<bool> Autenticar()
     {
-        Console.WriteLine("Nombre de usuario: ");
-        var username = Console.ReadLine();
-        Console.WriteLine("Contraseña: ");
-        var password = Console.ReadLine();
+        var username = AnsiConsole.Ask<string>("[cyan]Nombre de usuario:[/]");
+        var password = AnsiConsole.Prompt(
+            new TextPrompt<string>("[cyan]Contraseña:[/]").Secret()
+        );
 
         var credenciales = new { UserName = username, Password = password };
         string? json = JsonConvert.SerializeObject(credenciales);
         StringContent? data = new StringContent(json, Encoding.UTF8, "application/json");
 
-        var response = await Client.PostAsync("https://localhost:7112/api/auth", data);
+        var response = await Client.PostAsync(Endpoints.Auth.BasePath, data);
         if (response.IsSuccessStatusCode)
         {
             var result = await response.Content.ReadAsStringAsync();
@@ -86,7 +125,7 @@ class Program
             jwtToken = tokenResponse.token;
             return true;
         }
-        Console.WriteLine("Error de autenticación");
+        AnsiConsole.MarkupLine("[bold red]Error de autenticación[/]");
         return false;
     }
 }
