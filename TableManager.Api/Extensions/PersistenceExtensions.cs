@@ -31,7 +31,7 @@ public static class PersistenceExtensions
         );
         
         services.AddScoped<NobelDao>();
-        services.AddScoped<NobelDisconnectedDao>(_ => new NobelDisconnectedDao(connectionString));
+        services.AddSingleton<NobelDisconnectedDao>(_ => new NobelDisconnectedDao(connectionString));
         services.AddScoped<INobelDao>(provider =>
         {
             var options = provider.GetRequiredService<IOptionsMonitor<PersistenceOptions>>().CurrentValue;

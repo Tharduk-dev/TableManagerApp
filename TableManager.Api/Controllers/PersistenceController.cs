@@ -36,7 +36,12 @@ public class PersistenceController(
         if (request.Mode is null || !Enum.IsDefined(request.Mode.Value))
             return BadRequest("Modo de persistencia no válido");
 
-        var path = Path.Combine(environment.ContentRootPath,"appsettings.json");
+        var settingsFile = $"appsettings.{environment.EnvironmentName}.json";
+        var path = Path.Combine(environment.ContentRootPath,settingsFile);
+
+        if (!System.IO.File.Exists(path))
+            path = Path.Combine(environment.ContentRootPath, "appsettings.json");
+        
         var json = JsonNode.Parse(await System.IO.File.ReadAllTextAsync(path))!;
         json[PersistenceOptions.SectionName]!["Mode"] = request.Mode.Value.ToString();
 
