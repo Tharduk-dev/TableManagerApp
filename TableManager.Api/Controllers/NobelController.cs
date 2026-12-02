@@ -40,9 +40,11 @@ public class NobelController(INobelDao dao) : Controller
     }
 
     [HttpDelete(Endpoints.Nobel.Delete)]
-    public async Task<ActionResult<NobelDto>> Delete([FromBody] NobelDto dto)
+    public async Task<ActionResult<NobelDto>> Delete(int id)
     {
-        await dao.DeleteAsync(dto);
-        return Ok(dto);
+        var nobel = await dao.GetByIdAsync(id);
+        if (nobel is null) return NotFound();
+        await dao.DeleteAsync(nobel);
+        return NoContent();
     }
 }

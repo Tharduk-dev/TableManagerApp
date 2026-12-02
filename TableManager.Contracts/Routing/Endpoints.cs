@@ -18,10 +18,14 @@ public static class Endpoints
         public const string BasePath = Base + "/persistence";
         public const string GetMode = "mode";
         public const string ChangeMode = "mode";
+        public const string HasChanges = "changes";
+        public const string Save = "save";
         
         // Rutas para clientes
         public const string GetModePath = BasePath + "/" + GetMode;
         public const string ChangeModePath = BasePath + "/" + ChangeMode;
+        public const string HasChangesPath = BasePath + "/" + HasChanges;
+        public const string SavePath = BasePath + "/" + Save;
     }
 
     public static class Nobel

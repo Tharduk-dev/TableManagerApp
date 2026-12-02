@@ -9,6 +9,7 @@ using TableManager.Api.Services;
 using TableManager.Contracts.DTOs;
 using TableManager.Contracts.Routing;
 using TableManager.Repositorio.Options;
+using TableManager.Repositorio.Services;
 
 namespace TableManager.Api.Controllers;
 
@@ -18,13 +19,14 @@ namespace TableManager.Api.Controllers;
 public class PersistenceController(
     IOptionsMonitor<PersistenceOptions> options,
     IWebHostEnvironment environment,
-    AuthService authService
+    AuthService authService,
+    PersistenceService persistenceService
 ) : ControllerBase
 {
     [HttpGet(Endpoints.Persistence.GetMode)]
     public IActionResult GetMode()
     {
-        return Ok(options.CurrentValue.Mode.ToString());
+        return Ok(persistenceService.ActiveMode.ToString());
     }
 
     [HttpPut(Endpoints.Persistence.ChangeMode)]
@@ -49,5 +51,18 @@ public class PersistenceController(
         await System.IO.File.WriteAllTextAsync(path, jsonString);
 
         return Ok(request.Mode.Value.ToString());
+    }
+
+    [HttpGet(Endpoints.Persistence.HasChanges)]
+    public IActionResult HasChanges()
+    {
+        return Ok(persistenceService.HasChanges());
+    }
+
+    [HttpPost(Endpoints.Persistence.Save)]
+    public IActionResult SaveChanges()
+    {
+        persistenceService.SaveChanges();
+        return NoContent();
     }
 }

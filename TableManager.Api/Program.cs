@@ -30,6 +30,8 @@ internal class Program
         builder.Services.AddPersistence(builder.Configuration);
         
         var app = builder.Build();
+        
+        app.UsePersistence();
 
         if (app.Environment.IsDevelopment())
         {
