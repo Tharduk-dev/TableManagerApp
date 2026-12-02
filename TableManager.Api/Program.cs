@@ -70,15 +70,6 @@ internal class Program
 
         app.MapControllers();
         
-        
-        // Test EntityFramework Core
-        using (var scope = app.Services.CreateScope())
-        {
-            var dao = scope.ServiceProvider.GetRequiredService<INobelDao>();
-            var nobelList = await dao.GetAllAsync();
-            Console.WriteLine(nobelList.Count);
-        }
-        
         await app.RunAsync();
     }
 }
