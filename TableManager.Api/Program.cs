@@ -8,6 +8,8 @@ using TableManager.Api.Extensions;
 using TableManager.Api.Services;
 using TableManager.Modelo;
 using TableManager.Repositorio;
+using TableManager.Repositorio.Data;
+using TableManager.Repositorio.Interfaces;
 
 namespace TableManager.Api;
 
@@ -25,9 +27,13 @@ internal class Program
         builder.Services.AddJwtAuthentication(builder.Configuration);
         builder.Services.AddAuthorization();
         builder.Services.AddScoped<ITokenService, TokenService>();
+        builder.Services.AddScoped<INobelDao, NobelDao>();
         
         var connectionString = builder.Configuration.GetConnectionString("MariaDB")
             ?? throw new InvalidOperationException("MariaDB not found");
+        builder.Services.AddDbContext<ApplicationDbContext>(options => 
+            options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString))
+            );
         
         var app = builder.Build();
 
@@ -65,46 +71,12 @@ internal class Program
         app.MapControllers();
         
         
-        // Carga temporal de fichero
-        var path = Path.Combine(
-            AppContext.BaseDirectory, "Data", "personas.csv"
-        );
-
-        var personas = new List<PersonaDto>();
-
-        foreach (var linea in File.ReadLines(path).Skip(1))
+        // Test EntityFramework Core
+        using (var scope = app.Services.CreateScope())
         {
-            var campos = linea.Split(',');
-
-            personas.Add(new PersonaDto
-                {
-                    Nombre = campos[0],
-                    Edad = int.Parse(campos[1]),
-                    FechaNacimiento = DateTime.ParseExact(campos[2], "yyyy-MM-dd", CultureInfo.InvariantCulture)
-                }
-            );
-        }
-
-        foreach (var persona in personas)
-        {
-            Console.WriteLine(
-                $"{persona.Nombre}, {persona.Edad}, {persona.FechaNacimiento:yyyy-MM-dd}");
-        }
-        
-        // Configuracion BBDD
-        var connectionString = builder.Configuration.GetConnectionString("MariaDB")
-            ?? throw new InvalidOperationException("MariaDB not found");
-        
-        var dao = new PersonaDao(connectionString);
-        foreach (var persona in personas)
-        {
-            await dao.Insert(persona);
-        }
-
-        var personasPersisted = await dao.GetAll();
-        foreach (var persona in personasPersisted)
-        {
-            Console.WriteLine($"{persona.Id}, {persona.Nombre}, {persona.Edad}");
+            var dao = scope.ServiceProvider.GetRequiredService<INobelDao>();
+            var nobelList = await dao.GetAllAsync();
+            Console.WriteLine(nobelList.Count);
         }
         
         await app.RunAsync();
