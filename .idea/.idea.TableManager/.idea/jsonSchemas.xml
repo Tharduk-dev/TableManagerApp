@@ -17,6 +17,12 @@
                   <Item>
                     <option name="path" value="TableManager.Consola/appsettings.json" />
                   </Item>
+                  <Item>
+                    <option name="path" value="TableManager.Api/appsettings.Development.json" />
+                  </Item>
+                  <Item>
+                    <option name="path" value="TableManager.Api/appsettings.json" />
+                  </Item>
                 </list>
               </option>
             </SchemaInfo>

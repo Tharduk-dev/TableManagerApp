@@ -1,16 +1,19 @@
-using System.Text;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
+using System.Globalization;
+
+using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Diagnostics;
-using Microsoft.IdentityModel.Tokens;
+using MySql.Data.MySqlClient;
+
 using TableManager.Api.Extensions;
-using TableManager.Api.Options;
 using TableManager.Api.Services;
+using TableManager.Modelo;
+using TableManager.Repositorio;
 
 namespace TableManager.Api;
 
 internal class Program
 {
-    public static void Main(string[] args)
+    public static async Task Main(string[] args)
     {
         var builder = WebApplication.CreateBuilder(args);
         
@@ -22,6 +25,9 @@ internal class Program
         builder.Services.AddJwtAuthentication(builder.Configuration);
         builder.Services.AddAuthorization();
         builder.Services.AddScoped<ITokenService, TokenService>();
+        
+        var connectionString = builder.Configuration.GetConnectionString("MariaDB")
+            ?? throw new InvalidOperationException("MariaDB not found");
         
         var app = builder.Build();
 
@@ -57,6 +63,50 @@ internal class Program
         app.UseAuthorization();
 
         app.MapControllers();
-        app.Run();
+        
+        
+        // Carga temporal de fichero
+        var path = Path.Combine(
+            AppContext.BaseDirectory, "Data", "personas.csv"
+        );
+
+        var personas = new List<PersonaDto>();
+
+        foreach (var linea in File.ReadLines(path).Skip(1))
+        {
+            var campos = linea.Split(',');
+
+            personas.Add(new PersonaDto
+                {
+                    Nombre = campos[0],
+                    Edad = int.Parse(campos[1]),
+                    FechaNacimiento = DateTime.ParseExact(campos[2], "yyyy-MM-dd", CultureInfo.InvariantCulture)
+                }
+            );
+        }
+
+        foreach (var persona in personas)
+        {
+            Console.WriteLine(
+                $"{persona.Nombre}, {persona.Edad}, {persona.FechaNacimiento:yyyy-MM-dd}");
+        }
+        
+        // Configuracion BBDD
+        var connectionString = builder.Configuration.GetConnectionString("MariaDB")
+            ?? throw new InvalidOperationException("MariaDB not found");
+        
+        var dao = new PersonaDao(connectionString);
+        foreach (var persona in personas)
+        {
+            await dao.Insert(persona);
+        }
+
+        var personasPersisted = await dao.GetAll();
+        foreach (var persona in personasPersisted)
+        {
+            Console.WriteLine($"{persona.Id}, {persona.Nombre}, {persona.Edad}");
+        }
+        
+        await app.RunAsync();
     }
 }

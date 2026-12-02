@@ -1,0 +1,15 @@
+services:
+  mariadb:
+    image: mariadb:13.1.2
+    container_name: tablemanager-db
+    restart: unless-stopped
+    env_file:
+      - .env
+    ports:
+      - "127.0.0.1:${MARIADB_PORT}:3306"
+    volumes:
+      - mariadb_data:/var/lib/mysql
+      - ./docker/mariadb/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+
+volumes:
+  mariadb_data:
