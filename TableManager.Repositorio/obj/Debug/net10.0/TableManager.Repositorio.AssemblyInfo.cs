@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("TableManager.Repositorio")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+1c9294643a0e306f80bc583e43658166f8a5c139")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+fe040fcd466fdefc2b1a5540a40ab44173789142")]
 [assembly: System.Reflection.AssemblyProductAttribute("TableManager.Repositorio")]
 [assembly: System.Reflection.AssemblyTitleAttribute("TableManager.Repositorio")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

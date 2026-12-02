@@ -27,13 +27,7 @@ internal class Program
         builder.Services.AddJwtAuthentication(builder.Configuration);
         builder.Services.AddAuthorization();
         builder.Services.AddScoped<ITokenService, TokenService>();
-        builder.Services.AddScoped<INobelDao, NobelDao>();
-        
-        var connectionString = builder.Configuration.GetConnectionString("MariaDB")
-            ?? throw new InvalidOperationException("MariaDB not found");
-        builder.Services.AddDbContext<ApplicationDbContext>(options => 
-            options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString))
-            );
+        builder.Services.AddPersistence(builder.Configuration);
         
         var app = builder.Build();
 

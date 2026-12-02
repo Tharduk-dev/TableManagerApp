@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("TableManager.Api")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+5e50268d31b9ee92f496800f33679c278df574e1")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+fe040fcd466fdefc2b1a5540a40ab44173789142")]
 [assembly: System.Reflection.AssemblyProductAttribute("TableManager.Api")]
 [assembly: System.Reflection.AssemblyTitleAttribute("TableManager.Api")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

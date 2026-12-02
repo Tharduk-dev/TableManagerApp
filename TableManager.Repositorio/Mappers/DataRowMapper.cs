@@ -36,10 +36,11 @@ public static class DataRowMapper<T> where T : new()
         return table.AsEnumerable().Select(ToDto).ToList();
     }
     
-    public static void ToRow(T dto, DataRow row)
+    public static void ToRow(T dto, DataRow row, params string[] excludeProperties)
     {
         foreach (var property in Properties)
         {
+            if (excludeProperties.Contains(property.Name)) continue;
             if (!row.Table.Columns.Contains(property.Name)) continue;
             
             row[property.Name] = property.GetValue(dto) ?? DBNull.Value;

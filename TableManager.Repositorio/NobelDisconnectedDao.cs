@@ -1,11 +1,12 @@
 using System.Data;
 using MySql.Data.MySqlClient;
 using TableManager.Modelo;
+using TableManager.Repositorio.Interfaces;
 using TableManager.Repositorio.Mappers;
 
 namespace TableManager.Repositorio;
 
-public class NobelDisconnectedDao(string connectionString)
+public class NobelDisconnectedDao(string connectionString) : INobelDao
 {
     public Task<List<NobelDto>> GetAllAsync()
     {
@@ -33,10 +34,10 @@ public class NobelDisconnectedDao(string connectionString)
         return Task.CompletedTask;
     }
 
-    public Task DeleteAsync(int id)
+    public Task DeleteAsync(NobelDto  nobel)
     {
         var table = LoadData();
-        var row = table.Rows.Find(id);
+        var row = table.Rows.Find(nobel.Id);
         
         if (row is null) return Task.CompletedTask;
 
@@ -44,7 +45,18 @@ public class NobelDisconnectedDao(string connectionString)
         SaveChanges(table);
         return Task.CompletedTask;
     }
-    
+
+    public Task InsertAsync(NobelDto nobel)
+    {
+        var table = LoadData();
+        var row = table.NewRow();
+        
+        DataRowMapper<NobelDto>.ToRow(nobel, row, nameof(NobelDto.Id));
+        
+        table.Rows.Add(row);
+        SaveChanges(table);
+        return Task.CompletedTask;
+    }
     
     
     
