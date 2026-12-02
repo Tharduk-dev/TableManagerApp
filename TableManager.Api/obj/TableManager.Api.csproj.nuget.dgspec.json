@@ -1201,6 +1201,9 @@
             "framework": "net10.0",
             "targetAlias": "net10.0",
             "projectReferences": {
+              "/Users/tharduk/TableManager/TableManager.Contracts/TableManager.Contracts.csproj": {
+                "projectPath": "/Users/tharduk/TableManager/TableManager.Contracts/TableManager.Contracts.csproj"
+              },
               "/Users/tharduk/TableManager/TableManager.Modelo/TableManager.Modelo.csproj": {
                 "projectPath": "/Users/tharduk/TableManager/TableManager.Modelo/TableManager.Modelo.csproj"
               }

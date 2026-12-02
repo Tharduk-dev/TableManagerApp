@@ -4,6 +4,7 @@ using TableManager.Repositorio;
 using TableManager.Repositorio.Data;
 using TableManager.Repositorio.Interfaces;
 using TableManager.Repositorio.Options;
+using TableManager.Contracts.Enums;
 
 namespace TableManager.Api.Extensions;
 

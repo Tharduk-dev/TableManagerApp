@@ -13,13 +13,31 @@ public static class Endpoints
         public const string CheckPath = BasePath + "/"  + Check;
     }
 
+    public static class Persistence
+    {
+        public const string BasePath = Base + "/persistence";
+        public const string GetMode = "mode";
+        public const string ChangeMode = "mode";
+        
+        // Rutas para clientes
+        public const string GetModePath = BasePath + "/" + GetMode;
+        public const string ChangeModePath = BasePath + "/" + ChangeMode;
+    }
+
     public static class Nobel
     {
         public const string BasePath = Base + "/nobel";
-        public const string GetAll = "";
+        public const string GetAll = "list";
         public const string GetById = "{id:int}";
         public const string Create = "";
         public const string Update = "{id:int}";
         public const string Delete = "{id:int}";
+        
+        // Rutas para clientes
+        public const string GetAllPath = BasePath + "/" + GetAll;
+        public const string CreatePath = BasePath;
+        public static string GetByIdPath(int id) => $"{BasePath}/{id}";
+        public static string UpdatePath(int id) => $"{BasePath}/{id}";
+        public static string DeletePath(int id) => $"{BasePath}/{id}";
     }
 }

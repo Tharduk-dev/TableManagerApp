@@ -486,6 +486,16 @@
           "lib/net9.0/ZstdSharp.dll": {}
         }
       },
+      "TableManager.Contracts/1.0.0": {
+        "type": "project",
+        "framework": ".NETCoreApp,Version=v10.0",
+        "compile": {
+          "bin/placeholder/TableManager.Contracts.dll": {}
+        },
+        "runtime": {
+          "bin/placeholder/TableManager.Contracts.dll": {}
+        }
+      },
       "TableManager.Modelo/1.0.0": {
         "type": "project",
         "framework": ".NETCoreApp,Version=v10.0",
@@ -1241,6 +1251,11 @@
         "zstdsharp.port.nuspec"
       ]
     },
+    "TableManager.Contracts/1.0.0": {
+      "type": "project",
+      "path": "../TableManager.Contracts/TableManager.Contracts.csproj",
+      "msbuildProject": "../TableManager.Contracts/TableManager.Contracts.csproj"
+    },
     "TableManager.Modelo/1.0.0": {
       "type": "project",
       "path": "../TableManager.Modelo/TableManager.Modelo.csproj",
@@ -1251,6 +1266,7 @@
     "net10.0": [
       "MySql.Data >= 26.10.0",
       "Pomelo.EntityFrameworkCore.MySql >= 9.0.0",
+      "TableManager.Contracts >= 1.0.0",
       "TableManager.Modelo >= 1.0.0"
     ]
   },
@@ -1280,6 +1296,9 @@
           "framework": "net10.0",
           "targetAlias": "net10.0",
           "projectReferences": {
+            "/Users/tharduk/TableManager/TableManager.Contracts/TableManager.Contracts.csproj": {
+              "projectPath": "/Users/tharduk/TableManager/TableManager.Contracts/TableManager.Contracts.csproj"
+            },
             "/Users/tharduk/TableManager/TableManager.Modelo/TableManager.Modelo.csproj": {
               "projectPath": "/Users/tharduk/TableManager/TableManager.Modelo/TableManager.Modelo.csproj"
             }

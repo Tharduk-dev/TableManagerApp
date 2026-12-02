@@ -1,3 +1,5 @@
+using TableManager.Contracts.Enums;
+
 namespace TableManager.Repositorio.Options;
 
 public class PersistenceOptions

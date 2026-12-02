@@ -1,4 +1,4 @@
-namespace TableManager.Repositorio.Options;
+namespace TableManager.Contracts.Enums;
 
 public enum PersistenceMode
 {
