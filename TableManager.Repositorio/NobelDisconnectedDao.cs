@@ -78,7 +78,7 @@ public class NobelDisconnectedDao(string connectionString) : INobelDao
         adapter.MissingSchemaAction = MissingSchemaAction.AddWithKey;
 
         var dataSet = new DataSet();
-        adapter.Fill(dataSet);
+        adapter.Fill(dataSet, "nobel");
         return dataSet.Tables["nobel"]!;
     }
 

@@ -20,12 +20,12 @@ internal class Program
         var builder = WebApplication.CreateBuilder(args);
         
         builder.Services.AddControllers();
-        
-        builder.Services.AddEndpointsApiExplorer();
-        builder.Services.AddSwaggerGen();
+
+        builder.Services.AddSwaggerConfiguration();
 
         builder.Services.AddJwtAuthentication(builder.Configuration);
         builder.Services.AddAuthorization();
+        builder.Services.AddScoped<AuthService>();
         builder.Services.AddScoped<ITokenService, TokenService>();
         builder.Services.AddPersistence(builder.Configuration);
         

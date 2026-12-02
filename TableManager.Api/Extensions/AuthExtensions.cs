@@ -26,6 +26,8 @@ public static class AuthExtensions
                 "No se encuentra Audience")
             .ValidateOnStart();
 
+        services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
+
         services.AddOptions<JwtBearerOptions>(
                 JwtBearerDefaults.AuthenticationScheme)
             .Configure<IOptions<JwtOptions>>((options, jwtOptions) =>

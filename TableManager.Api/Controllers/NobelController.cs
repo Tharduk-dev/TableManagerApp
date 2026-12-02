@@ -45,11 +45,4 @@ public class NobelController(INobelDao dao) : Controller
         await dao.DeleteAsync(dto);
         return Ok(dto);
     }
-
-    [HttpGet(Endpoints.Nobel.GetAll)]
-    public async Task<ActionResult<List<NobelDto>>> GetAllNobel()
-    {
-        var nobelList = await dao.GetAllAsync();
-        return Ok(nobelList);
-    }
 }

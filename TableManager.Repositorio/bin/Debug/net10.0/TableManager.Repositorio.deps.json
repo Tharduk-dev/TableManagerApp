@@ -10,6 +10,7 @@
         "dependencies": {
           "MySql.Data": "26.10.0",
           "Pomelo.EntityFrameworkCore.MySql": "9.0.0",
+          "TableManager.Contracts": "1.0.0",
           "TableManager.Modelo": "1.0.0"
         },
         "runtime": {
@@ -339,6 +340,14 @@
           }
         }
       },
+      "TableManager.Contracts/1.0.0": {
+        "runtime": {
+          "TableManager.Contracts.dll": {
+            "assemblyVersion": "1.0.0.0",
+            "fileVersion": "1.0.0.0"
+          }
+        }
+      },
       "TableManager.Modelo/1.0.0": {
         "runtime": {
           "TableManager.Modelo.dll": {
@@ -536,6 +545,11 @@
       "sha512": "sha512-UIDFkA5DC3en3tOJ3Mof11yBx9kUQLsaeo/oFdvN6Bbkr9E9+VCqfIadHci8cu+I51K2Sl7XYWVl2R/mA75NBQ==",
       "path": "zstdsharp.port/0.8.8",
       "hashPath": "zstdsharp.port.0.8.8.nupkg.sha512"
+    },
+    "TableManager.Contracts/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
     },
     "TableManager.Modelo/1.0.0": {
       "type": "project",

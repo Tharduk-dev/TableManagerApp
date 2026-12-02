@@ -5,6 +5,7 @@ using TableManager.Repositorio.Data;
 using TableManager.Repositorio.Interfaces;
 using TableManager.Repositorio.Options;
 using TableManager.Contracts.Enums;
+using TableManager.Api.Services;
 
 namespace TableManager.Api.Extensions;
 
@@ -28,7 +29,7 @@ public static class PersistenceExtensions
         services.AddDbContext<ApplicationDbContext>(options => 
             options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString))
         );
-
+        
         services.AddScoped<NobelDao>();
         services.AddScoped<NobelDisconnectedDao>(_ => new NobelDisconnectedDao(connectionString));
         services.AddScoped<INobelDao>(provider =>

@@ -1,4 +1,5 @@
 using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
 using System.Text;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
@@ -20,6 +21,7 @@ public class TokenService(IOptions<JwtOptions> options) : ITokenService
         var token = new JwtSecurityToken(
             issuer: options.Value.Issuer,
             audience: options.Value.Audience,
+            claims: [ new Claim(ClaimTypes.Name, username) ],
             expires: DateTime.Now.AddMinutes(30),
             signingCredentials: credentials
         );

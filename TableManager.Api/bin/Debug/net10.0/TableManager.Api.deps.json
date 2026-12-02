@@ -768,6 +768,7 @@
         "dependencies": {
           "MySql.Data": "26.10.0",
           "Pomelo.EntityFrameworkCore.MySql": "9.0.0",
+          "TableManager.Contracts": "1.0.0",
           "TableManager.Modelo": "1.0.0"
         },
         "runtime": {

@@ -8,29 +8,22 @@ namespace TableManager.Api.Controllers;
 
 [ApiController]
 [Route(Endpoints.Auth.BasePath)]
-public class AuthController(ITokenService tokenService) : ControllerBase
+public class AuthController(ITokenService tokenService, AuthService authService) : ControllerBase
 {
     [HttpPost()]
     public IActionResult Authenticate([FromBody] UserCredentials credentials)
     {
-        var userOk = "admin";
-        var passOk = "admin";
-
-        if (credentials.UserName == userOk
-            && credentials.Password == passOk
-           )
-        {
-            var token = tokenService.GenerateToken(userOk);
-            return Ok(new { token });
-        }
+        if (!authService.ValidateCredentials(credentials.UserName, credentials.Password))
+            return Unauthorized("Credenciales no válidas");
         
-        return Unauthorized("Credenciales no válidas");
+        var token = tokenService.GenerateToken(credentials.UserName);
+        return Ok(new { token });
     }
 
     [Authorize]
     [HttpGet(Endpoints.Auth.Check)]
     public IActionResult Check()
     {
-        return Ok();
+        return Ok(User.Identity?.Name);
     }
 }
