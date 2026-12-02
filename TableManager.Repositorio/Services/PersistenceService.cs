@@ -44,7 +44,7 @@ public class PersistenceService(NobelDisconnectedDao disconnectedDao)
     {
         lock (_lock)
         {
-            if (_activeMode == PersistenceMode.Disconnected) return;
+            if (_activeMode != PersistenceMode.Disconnected) return;
             disconnectedDao.SaveChanges();
         }
     }

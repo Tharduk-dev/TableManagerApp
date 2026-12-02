@@ -43,7 +43,7 @@ public class NobelDisconnectedDao(string connectionString) : INobelDao
         lock (_lock)
         {
             var row = Table.NewRow();
-            DataRowMapper<NobelDto>.ToRow(nobel, row);
+            DataRowMapper<NobelDto>.ToRow(nobel, row, nameof(NobelDto.Id));
             Table.Rows.Add(row);
             return Task.CompletedTask;
         }
