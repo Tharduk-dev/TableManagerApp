@@ -9,7 +9,8 @@
     </PropertyGroup>
 
     <ItemGroup>
-      <ProjectReference Include="..\TableManager.Api\TableManager.Api.csproj" />
+        <ProjectReference Include="..\TableManager.Contracts\TableManager.Contracts.csproj" />
+        <ProjectReference Include="..\TableManager.Modelo\TableManager.Modelo.csproj" />
     </ItemGroup>
     
     <ItemGroup>

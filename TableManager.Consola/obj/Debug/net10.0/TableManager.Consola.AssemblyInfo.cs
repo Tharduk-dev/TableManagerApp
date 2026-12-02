@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("TableManager.Consola")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+299ecd7c21dc740b8e40bf436ab8419014628fbc")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+6eba13b1559c7d9789832b2316908a5ebe6ce8ef")]
 [assembly: System.Reflection.AssemblyProductAttribute("TableManager.Consola")]
 [assembly: System.Reflection.AssemblyTitleAttribute("TableManager.Consola")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
