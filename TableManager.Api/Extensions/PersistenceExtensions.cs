@@ -36,7 +36,7 @@ public static class PersistenceExtensions
         
         services.AddScoped<INobelDao>(provider =>
         {
-            var persistenceService = provider.GetService<PersistenceService>();
+            var persistenceService = provider.GetRequiredService<PersistenceService>();
 
             return persistenceService.ActiveMode switch
             {
@@ -52,7 +52,7 @@ public static class PersistenceExtensions
     // Conectar IOptionsMonitor con PersistenceService
     public static void UsePersistence(this WebApplication app)
     {
-        var persistenceService = app.Services.GetService<PersistenceService>();
+        var persistenceService = app.Services.GetRequiredService<PersistenceService>();
         var options = app.Services.GetRequiredService<IOptionsMonitor<PersistenceOptions>>();
         var logger = app.Services.GetRequiredService<ILogger<PersistenceService>>();
         

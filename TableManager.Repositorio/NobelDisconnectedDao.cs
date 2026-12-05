@@ -1,7 +1,9 @@
 using System.Data;
 using MySql.Data.MySqlClient;
+using TableManager.Contracts.DTOs;
 using TableManager.Contracts.Enums;
 using TableManager.Modelo;
+using TableManager.Repositorio.Extensions;
 using TableManager.Repositorio.Interfaces;
 using TableManager.Repositorio.Mappers;
 using TableManager.Repositorio.Models;
@@ -318,5 +320,22 @@ public class NobelDisconnectedDao(string connectionString) : INobelDao
             
             return Task.FromResult(nobels.Count);
         }
+    }
+
+    public async Task<PagedResult<NobelDto>> QueryAsync(NobelQuery query)
+    {
+        var nobelList = await GetAllAsync();
+        var source = nobelList.AsQueryable().ApplyFilters(query);
+        var totalCount = source.Count();
+        var items = new List<NobelDto>();
+
+        if ((long)(query.Page - 1) * query.PageSize < totalCount)
+        {
+            items = source.OrderBy(n => n.Id)
+                .Skip((query.Page - 1) * query.PageSize)
+                .Take(query.PageSize).ToList();
+        }
+        
+        return new PagedResult<NobelDto>(items, query.Page, query.PageSize, totalCount);
     }
 }

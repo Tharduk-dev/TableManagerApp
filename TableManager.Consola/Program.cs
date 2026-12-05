@@ -277,34 +277,90 @@ class Program
 
     private static async Task ListarNobel()
     {
-        var nobelList = await _nobel.GetAllAsync();
-        if (nobelList is null || nobelList.Count == 0)
-        {
-            AnsiConsole.MarkupLine("[yellow]No existen registros[/]");
-            return;
-        }
-        
-        var table = new Table()
-            .Border(TableBorder.Rounded)
-            .AddColumn("ID")
-            .AddColumn("Año")
-            .AddColumn("Nombre")
-            .AddColumn("Categoría")
-            .AddColumn("País");
+        var query = new NobelQuery();
 
-        foreach (var nobel in nobelList)
+        while (true)
         {
-            table.AddRow(
-                nobel.Id.ToString(),
-                nobel.Year.ToString(),
-                Markup.Escape(nobel.FullName),
-                Markup.Escape(nobel.Category),
-                Markup.Escape(nobel.BirthCountry ?? "-")
+            AnsiConsole.Clear();
+
+            var result = await _nobel.GetAllAsync(query);
+            if (result.Items.Count == 0)
+                AnsiConsole.MarkupLine("[yellow]No existen resultados[/]");
+            else
+            {
+                var table = new Table()
+                    .Border(TableBorder.Rounded)
+                    .AddColumn("ID")
+                    .AddColumn("Año")
+                    .AddColumn("Nombre")
+                    .AddColumn("Categoría")
+                    .AddColumn("País");
+
+                foreach (var nobel in result.Items)
+                {
+                    table.AddRow(
+                        nobel.Id.ToString(),
+                        nobel.Year.ToString(),
+                        Markup.Escape(nobel.FullName),
+                        Markup.Escape(nobel.Category),
+                        Markup.Escape(nobel.BirthCountry ?? "-")
+                    );
+                }
+
+                AnsiConsole.Write(table);
+                AnsiConsole.MarkupLine($"[cyan]Página {result.Page} de {result.TotalPages}[/]");
+            }
+
+            AnsiConsole.MarkupLine($"[cyan]Total de resultados_ {result.TotalCount}[/]");
+
+            var choices = new List<string>();
+            if (result.HasNext) choices.Add("Página siguiente");
+            if (result.HasPrevious) choices.Add("Página anterior");
+            choices.AddRange([
+                "Cambiar filtros",
+                "Quitar filtros",
+                "Cambiar tamaño de página",
+                "Volver"
+            ]);
+
+            var option = AnsiConsole.Prompt(
+                new SelectionPrompt<string>()
+                    .Title("[bold]Opciones[/]")
+                    .HighlightStyle(new Style(Color.Cyan))
+                    .AddChoices(choices)
             );
+
+            switch (option)
+            {
+                case "Página siguiente":
+                    query.Page++;
+                    break;
+                case "Página anterior":
+                    query.Page--;
+                    break;
+                case "Cambiar filtros":
+                    SolicitarFiltros(query);
+                    break;
+                case "Quitar filtros":
+                    query = new NobelQuery { PageSize = query.PageSize };
+                    break;
+                case "Cambiar tamaño de página":
+                    query.PageSize = AnsiConsole.Prompt(
+                        new TextPrompt<int>("Registros por página:")
+                            .DefaultValue(query.PageSize)
+                            .Validate(size =>
+                                size is >= 1 and <= 100
+                                    ? ValidationResult.Success()
+                                    : ValidationResult.Error("Entre 1 y 100")
+                            )
+                    );
+
+                    query.Page = 1;
+                    break;
+                case "Volver":
+                    return;
+            }
         }
-        
-        AnsiConsole.Write(table);
-        AnsiConsole.MarkupLine($"\n[cyan]Total de registros: {nobelList.Count}[/]");
     }
 
     private static async Task<NobelDto?> ObtenerNobel(int id)
@@ -467,6 +523,32 @@ class Program
                 "yyyy-MM-dd",
                 System.Globalization.CultureInfo.InvariantCulture
             );
+    }
+
+    private static string? SolicitarFiltro(string question)
+    {
+        var value = AnsiConsole.Prompt(new TextPrompt<string>($"[cyan]{question}[/]").AllowEmpty()).Trim();
+        return string.IsNullOrWhiteSpace(value) ? null : value;
+    }
+
+    private static void SolicitarFiltros(NobelQuery query)
+    {
+        AnsiConsole.MarkupLine("[grey]Deja vacío el campo que no quieras usar[/]");
+
+        var year = AnsiConsole.Prompt(new TextPrompt<string>("[cyan]Año:[/]").AllowEmpty()
+            .Validate(v => 
+                string.IsNullOrWhiteSpace(v) || (int.TryParse(v, out var y) && y >= 1901)
+                ? ValidationResult.Success()
+                : ValidationResult.Error("Año incorrecto")
+            )
+        );
+
+        query.Country = SolicitarFiltro("Pais de nacimiento");
+        query.Name = SolicitarFiltro("Nombre");
+        query.Category = SolicitarFiltro("Categoría");
+        query.Sex = SolicitarFiltro("Sexo");
+
+        query.Page = 1;
     }
     
     // CSV

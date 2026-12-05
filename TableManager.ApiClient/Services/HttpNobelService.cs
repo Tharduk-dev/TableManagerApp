@@ -1,6 +1,7 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
-
+using TableManager.Contracts.DTOs;
 using TableManager.Modelo;
 using TableManager.Contracts.Routing;
 using TableManager.Contracts.Enums;
@@ -9,9 +10,31 @@ namespace TableManager.ApiClient.Services;
 
 public class HttpNobelService(HttpClient client)
 {
-    public async Task<List<NobelDto>?> GetAllAsync()
+    public async Task<PagedResult<NobelDto>?> GetAllAsync(NobelQuery? query = null)
     {
-        return await client.GetFromJsonAsync<List<NobelDto>>(Endpoints.Nobel.GetAllPath);
+        query ??= new NobelQuery();
+
+        var parameters = new List<string>
+        {
+            $"page={query.Page}",
+            $"pageSize={query.PageSize}",
+        };
+
+        void AddFilter(string name, string? value)
+        {
+            if (!string.IsNullOrWhiteSpace(value))
+                parameters.Add($"{name}={Uri.EscapeDataString(value)}");
+        }
+        
+        AddFilter("year", query.Year?.ToString(CultureInfo.InvariantCulture));
+        AddFilter("country", query.Country);
+        AddFilter("name", query.Name);
+        AddFilter("category", query.Category);
+        AddFilter("sex", query.Sex);
+
+        var url = $"{Endpoints.Nobel.GetAllPath}?{string.Join('&', parameters)}";
+        return await client.GetFromJsonAsync<PagedResult<NobelDto>>(url)
+               ?? throw new InvalidDataException("Respuesta de la API incorrecta");
     }
 
     public async Task<NobelDto?> GetByIdAsync(int id)

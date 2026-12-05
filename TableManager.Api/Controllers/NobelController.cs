@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authorization;
 
 using TableManager.Modelo;
 using TableManager.Api.Services;
+using TableManager.Contracts.DTOs;
 using TableManager.Contracts.Enums;
 using TableManager.Contracts.Routing;
 using TableManager.Repositorio.Interfaces;
@@ -20,9 +21,9 @@ public class NobelController(
 ) : Controller
 {
     [HttpGet(Endpoints.Nobel.GetAll)]
-    public async Task<ActionResult<List<NobelDto>>> GetAll()
+    public async Task<ActionResult<PagedResult<NobelDto>>> GetAll([FromQuery] NobelQuery query)
     {
-        return Ok(await dao.GetAllAsync());
+        return Ok(await dao.QueryAsync(query));
     }
 
     [HttpGet(Endpoints.Nobel.GetById)]

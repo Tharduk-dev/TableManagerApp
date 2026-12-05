@@ -3,7 +3,9 @@ using TableManager.Repositorio.Data;
 using TableManager.Repositorio.Interfaces;
 
 using Microsoft.EntityFrameworkCore;
+using TableManager.Contracts.DTOs;
 using TableManager.Contracts.Enums;
+using TableManager.Repositorio.Extensions;
 
 namespace TableManager.Repositorio;
 
@@ -57,5 +59,21 @@ public class NobelDao (ApplicationDbContext context) : INobelDao
         await transaction.CommitAsync();
         
         return nobels.Count;
+    }
+
+    public async Task<PagedResult<NobelDto>> QueryAsync(NobelQuery query)
+    {
+        var source = context.NobelData.AsNoTracking().ApplyFilters(query);
+        var totalCount = await source.CountAsync();
+        var items = new List<NobelDto>();
+
+        if ((long)(query.Page - 1) * query.PageSize < totalCount)
+        {
+            items = await source.OrderBy(n => n.Id)
+                .Skip((query.Page - 1) * query.PageSize)
+                .Take(query.PageSize).ToListAsync();
+        }
+        
+        return new PagedResult<NobelDto>(items, query.Page, query.PageSize, totalCount);
     }
 }
