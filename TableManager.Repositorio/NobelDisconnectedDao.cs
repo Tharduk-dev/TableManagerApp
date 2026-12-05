@@ -9,6 +9,7 @@ namespace TableManager.Repositorio;
 public class NobelDisconnectedDao(string connectionString) : INobelDao
 {
     private DataSet? _dataSet;
+    private int _nextId;
     private readonly Lock _lock = new();
     
     private DataTable Table => _dataSet?.Tables["nobel"]
@@ -44,8 +45,10 @@ public class NobelDisconnectedDao(string connectionString) : INobelDao
         {
             var row = Table.NewRow();
             DataRowMapper<NobelDto>.ToRow(nobel, row, nameof(NobelDto.Id));
+            row[nameof(NobelDto.Id)] = _nextId;
             Table.Rows.Add(row);
-            nobel.Id = Co
+            nobel.Id = _nextId;
+            _nextId++;
             return Task.CompletedTask;
         }
     }
@@ -90,17 +93,26 @@ public class NobelDisconnectedDao(string connectionString) : INobelDao
             
             using var connection = new MySqlConnection(connectionString);
             using var adapter = new MySqlDataAdapter(query, connection);
+            
+            connection.Open();
 
             adapter.MissingSchemaAction = MissingSchemaAction.AddWithKey;
 
             var dataSet = new DataSet();
             adapter.Fill(dataSet, "nobel");
+
+            query = """
+                SELECT AUTO_INCREMENT
+                FROM information_schema.TABLES
+                WHERE TABLE_SCHEMA = DATABASE()
+                AND TABLE_NAME = 'nobel'
+            """;
             
-            var idColumn = dataSet.Tables["nobel"].Columns[nameof(NobelDto.Id)]!;
-            idColumn.AutoIncrement = true;
-            idColumn.AutoIncrementSeed = -1;
-            idColumn.AutoIncrementStep = -1;
+            using var sqlQuery = new MySqlCommand(query, connection);
+            _nextId = Convert.ToInt32(sqlQuery.ExecuteScalar());
             
+            var idColumn = dataSet.Tables["nobel"]!.Columns[nameof(NobelDto.Id)]!;
+            idColumn.AutoIncrement = false;
             _dataSet = dataSet;
         }
     }
