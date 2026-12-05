@@ -3,13 +3,18 @@ using MySql.Data.MySqlClient;
 using TableManager.Modelo;
 using TableManager.Repositorio.Interfaces;
 using TableManager.Repositorio.Mappers;
+using TableManager.Repositorio.Models;
 
 namespace TableManager.Repositorio;
 
 public class NobelDisconnectedDao(string connectionString) : INobelDao
 {
-    private DataSet? _dataSet;
     private int _nextId;
+    private DataSet? _dataSet;
+    
+    // Usamos stack por ser una pila donde el primero es el último generado
+    private readonly Stack<NobelOperation> _history = new(); 
+    
     private readonly Lock _lock = new();
     
     private DataTable Table => _dataSet?.Tables["nobel"]
@@ -49,6 +54,11 @@ public class NobelDisconnectedDao(string connectionString) : INobelDao
             Table.Rows.Add(row);
             nobel.Id = _nextId;
             _nextId++;
+            
+            // historial
+            var operation = new NobelOperation(OperationType.Insert, null, DataRowMapper<NobelDto>.ToDto(row));
+            _history.Push(operation);
+            
             return Task.CompletedTask;
         }
     }
@@ -61,7 +71,15 @@ public class NobelDisconnectedDao(string connectionString) : INobelDao
             if (row is null) throw new KeyNotFoundException("Nobel no encontrado");
             if (row.RowState == DataRowState.Deleted) throw new InvalidOperationException("Nobel no existe");
             
+            var before = DataRowMapper<NobelDto>.ToDto(row);
+            var beforeState = row.RowState;
+            
             DataRowMapper<NobelDto>.ToRow(nobel, row, nameof(NobelDto.Id));
+            var after = DataRowMapper<NobelDto>.ToDto(row);
+            
+            var operation = new NobelOperation(OperationType.Update, before, after, beforeState);
+            _history.Push(operation);
+            
             return Task.CompletedTask;
         }
     }
@@ -71,7 +89,16 @@ public class NobelDisconnectedDao(string connectionString) : INobelDao
         lock (_lock)
         {
             var row = Table.Rows.Find(nobel.Id);
-            if (row is not null && row.RowState != DataRowState.Deleted) row.Delete();
+            if (row is not null && row.RowState != DataRowState.Deleted)
+            {
+                var before = DataRowMapper<NobelDto>.ToDto(row);
+                var beforeState = row.RowState;
+                
+                row.Delete();
+                
+                var operacion = new NobelOperation(OperationType.Delete, before, null, beforeState);
+                _history.Push(operacion);
+            }
             return Task.CompletedTask;
         }
     }
@@ -126,7 +153,7 @@ public class NobelDisconnectedDao(string connectionString) : INobelDao
             
             _dataSet?.Dispose();
             _dataSet = null;
-            
+            _history.Clear();
         }
     }
     
@@ -135,7 +162,11 @@ public class NobelDisconnectedDao(string connectionString) : INobelDao
         lock (_lock)
         {
             if (_dataSet is null) return;
-            if (!_dataSet.HasChanges()) return;
+            if (!_dataSet.HasChanges())
+            {
+                _history.Clear();
+                return;
+            }
             
             var query = "SELECT * FROM nobel";
             
@@ -169,8 +200,65 @@ public class NobelDisconnectedDao(string connectionString) : INobelDao
             }
             
             _dataSet.AcceptChanges();
+            _history.Clear();
             _dataSet = null;
             LoadData();
+        }
+    }
+
+    public bool UndoLastChange()
+    {
+        lock (_lock)
+        {
+            if (_dataSet is null) return false;
+            if (_history.Count == 0) return false;
+
+            var operation = _history.Peek();
+
+            switch (operation.Type)
+            {
+                case OperationType.Insert:
+                {
+                    var row = Table.Rows.Find(operation.After!.Id)!;
+                    row.Delete();
+                    break;
+                }
+                case OperationType.Update:
+                {
+                    var row = Table.Rows.Find(operation.Before!.Id)!;
+                    if (operation.BeforeState == DataRowState.Unchanged)
+                        row.RejectChanges();
+                    else
+                        DataRowMapper<NobelDto>.ToRow(operation.Before, row, nameof(NobelDto.Id));
+                    break;
+                }
+                case OperationType.Delete:
+                {
+                    var before = operation.Before!;
+                    if (operation.BeforeState == DataRowState.Added)
+                    {
+                        var row = Table.NewRow();
+                        DataRowMapper<NobelDto>.ToRow(before, row);
+                        Table.Rows.Add(row);
+                    }
+                    else
+                    {
+                        var row = Table.AsEnumerable().Single(r =>
+                            r.RowState == DataRowState.Deleted
+                            && r.Field<int>("Id", DataRowVersion.Original) == before.Id
+                        );
+                        
+                        row.RejectChanges();
+                        
+                        if (operation.BeforeState == DataRowState.Modified)
+                            DataRowMapper<NobelDto>.ToRow(before, row, nameof(NobelDto.Id));
+                    }
+                    break;
+                }
+            }
+            
+            _history.Pop();
+            return true;
         }
     }
 }

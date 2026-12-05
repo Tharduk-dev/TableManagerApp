@@ -137,9 +137,10 @@ class Program
                         "Eliminar registro",
                         "Cambiar modo de persistencia",
                         "Guardar cambios pendientes",
+                        "Deshacer último cambio",
                         "Cerrar sesión"
                     ));
-
+            
             switch (opcion)
             {
                 case "Listar premios Nobel":
@@ -169,7 +170,9 @@ class Program
                 case "Guardar cambios pendientes":
                     await GuardarCambios();
                     break;
-
+                case "Deshacer último cambio":
+                    await DeshacerUltimoCambio();
+                    break;
                 case "Cerrar sesión":
                     if (!await ConfirmarSalida()) continue;
                     _jwtToken = string.Empty;
@@ -238,6 +241,27 @@ class Program
         
         AnsiConsole.MarkupLine("[green]Cambios guardados correctamente[/]");
         return true;
+    }
+
+    private static async Task DeshacerUltimoCambio()
+    {
+        if (await ObtenerModoPersistencia() != PersistenceMode.Disconnected)
+        {
+            AnsiConsole.MarkupLine("[yellow]Solo disponible en modo desconectado[/]");
+            return;
+        }
+        
+        if (!AnsiConsole.Confirm("[yellow]¿Deshacer el último cambio? No podrás rehacerlo[/]", false))
+            return;
+
+        using var response = await _persistence.UndoLastChangeAsync();
+        
+        if (response.IsSuccessStatusCode)
+            AnsiConsole.MarkupLine("[green]Cambio revertido correctamente[/]");
+        else if (response.StatusCode == System.Net.HttpStatusCode.Conflict)
+            AnsiConsole.MarkupLine("[yellow]No hay operaciones a deshacer[/]");
+        else
+            AnsiConsole.MarkupLine("[red]Error al deshacer el cambio[/]");
     }
     
     // NOBEL

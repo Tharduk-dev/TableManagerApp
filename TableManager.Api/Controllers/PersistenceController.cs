@@ -65,4 +65,10 @@ public class PersistenceController(
         persistenceService.SaveChanges();
         return NoContent();
     }
+
+    [HttpPost(Endpoints.Persistence.Undo)]
+    public IActionResult UndoLastChange()
+    {
+        return persistenceService.UndoLastChange() ? NoContent() : Conflict("No se puede desahacer la operación");
+    }
 }

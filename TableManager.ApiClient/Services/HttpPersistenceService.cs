@@ -32,4 +32,9 @@ public class HttpPersistenceService(HttpClient client)
         var request = new ChangePersistenceRequest { Mode = mode, Password = password };
         return client.PutAsJsonAsync(Endpoints.Persistence.ChangeModePath, request);
     }
+    
+    public Task<HttpResponseMessage> UndoLastChangeAsync()
+    {
+        return client.PostAsync(Endpoints.Persistence.UndoPath, null);
+    }
 }

@@ -48,4 +48,12 @@ public class PersistenceService(NobelDisconnectedDao disconnectedDao)
             disconnectedDao.SaveChanges();
         }
     }
+
+    public bool UndoLastChange()
+    {
+        lock (_lock)
+        {
+            return _activeMode == PersistenceMode.Disconnected && disconnectedDao.UndoLastChange();
+        }
+    }
 }
