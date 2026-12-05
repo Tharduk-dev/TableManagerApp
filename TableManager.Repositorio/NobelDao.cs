@@ -3,6 +3,7 @@ using TableManager.Repositorio.Data;
 using TableManager.Repositorio.Interfaces;
 
 using Microsoft.EntityFrameworkCore;
+using TableManager.Contracts.Enums;
 
 namespace TableManager.Repositorio;
 
@@ -34,5 +35,27 @@ public class NobelDao (ApplicationDbContext context) : INobelDao
     {
         context.NobelData.Remove(nobel);
         await context.SaveChangesAsync();
+    }
+
+    public async Task<int> ImportAsync(List<NobelDto> nobels, ImportMode mode)
+    {
+        using var transaction = await context.Database.BeginTransactionAsync();
+        if (mode == ImportMode.Replace)
+        {
+            await context.NobelData.ExecuteDeleteAsync();
+        }
+        else
+        {
+            var existing = await GetAllAsync();
+            var keys = existing.Select(n => n.GetImportKey()).ToHashSet();
+            nobels = nobels.Where(n => keys.Add(n.GetImportKey())).ToList();
+        }
+        
+        context.NobelData.AddRange(nobels);
+
+        await context.SaveChangesAsync();
+        await transaction.CommitAsync();
+        
+        return nobels.Count;
     }
 }

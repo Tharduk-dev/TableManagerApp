@@ -4,5 +4,6 @@ public enum OperationType
 {
     Insert,
     Update,
-    Delete
+    Delete,
+    Import
 }

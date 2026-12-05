@@ -1,12 +1,17 @@
-﻿using Microsoft.Extensions.Hosting;
+﻿using System.Diagnostics;
+using System.Net;
+using System.Net.Http.Json;
+using Spectre.Console;
+
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
-using Spectre.Console;
+
 using TableManager.Modelo;
 using TableManager.Contracts.Enums;
 using TableManager.ApiClient.Options;
 using TableManager.ApiClient.Services;
-
+using TableManager.Contracts.DTOs;
 
 namespace Consola;
 
@@ -138,6 +143,7 @@ class Program
                         "Cambiar modo de persistencia",
                         "Guardar cambios pendientes",
                         "Deshacer último cambio",
+                        "Importar CSV",
                         "Cerrar sesión"
                     ));
             
@@ -172,6 +178,9 @@ class Program
                     break;
                 case "Deshacer último cambio":
                     await DeshacerUltimoCambio();
+                    break;
+                case "Importar CSV":
+                    await ImportarCsv();
                     break;
                 case "Cerrar sesión":
                     if (!await ConfirmarSalida()) continue;
@@ -458,6 +467,95 @@ class Program
                 "yyyy-MM-dd",
                 System.Globalization.CultureInfo.InvariantCulture
             );
+    }
+    
+    // CSV
+
+    private static async Task<string?> SeleccionarCsv()
+    {
+        if (OperatingSystem.IsMacOS())
+        {
+            var info = new ProcessStartInfo("osascript")
+            {
+                RedirectStandardOutput = true,
+                UseShellExecute = false,
+            };
+            
+            info.ArgumentList.Add("-e");
+            info.ArgumentList.Add("""
+              POSIX path of (choose file with prompt "Seleccionar CSV")
+              """);
+
+            using var process = Process.Start(info)!;
+            
+            var path = await process.StandardOutput.ReadToEndAsync();
+            await process.WaitForExitAsync();
+            return process.ExitCode == 0 ? path.Trim() : null;
+        }
+
+        return AnsiConsole.Ask<string>("[cyan]Ruta del fichero CSV:[/]").Trim().Trim('"');
+    }
+
+    private static async Task ImportarCsv()
+    {
+        var path = await SeleccionarCsv();
+        if (path is null) return;
+
+        if (!File.Exists(path))
+        {
+            AnsiConsole.MarkupLine("[red]El fichero no existe[/]");
+            return;
+        }
+        
+        var file = await File.ReadAllBytesAsync(path);
+        var fileName = Path.GetFileName(path);
+
+        using var validation = await _nobel.ValidateCsvAsync(file, fileName);
+
+        if (!validation.IsSuccessStatusCode)
+        {
+            var error = await validation.Content.ReadAsStringAsync();
+            AnsiConsole.MarkupLine($"[red]Error:[/] {Markup.Escape(error)}");
+            return;
+        }
+
+        var result = await validation.Content.ReadFromJsonAsync<CsvResult>();
+        AnsiConsole.MarkupLine($"[green]CSV válido: {result!.Count} registros[/]");
+
+        var choice = AnsiConsole.Prompt(
+            new SelectionPrompt<string>()
+                .Title("[bold]Tipo de importación[/]")
+                .HighlightStyle(new Style(Color.Cyan))
+                .AddChoices("Incremental", "Sustitutiva", "Cancelar")
+        );
+
+        if (choice == "Cancelar") return;
+
+        var mode = choice == "Incremental" ? ImportMode.Incremental : ImportMode.Replace;
+
+        if (mode == ImportMode.Replace)
+            AnsiConsole.MarkupLine("[bold yellow]Se sustituirán todos los registros existentes[/]");
+
+        if (!AnsiConsole.Confirm("¿Confirmar importación?", false)) return;
+        
+        var password = AnsiConsole.Prompt(new TextPrompt<string>("[cyan]Contraseña:[/]").Secret());
+        using var response = await _nobel.ImportCsvAsync(file, fileName, mode, password);
+
+        if (response.IsSuccessStatusCode)
+        {
+            var imported = await response.Content.ReadFromJsonAsync<CsvResult>();
+            AnsiConsole.MarkupLine($"[green]Registros importados: {imported!.Count}[/]");
+        }
+        else if (response.StatusCode == HttpStatusCode.Forbidden)
+        {
+            AnsiConsole.MarkupLine("[red]Contraseña incorrecta o acceso denegado[/]");
+        }
+        else
+        {
+            var error = await response.Content.ReadAsStringAsync();
+            AnsiConsole.MarkupLine($"[red]Error de importación: {response.StatusCode}[/]");
+            AnsiConsole.MarkupLine($"[red]{Markup.Escape(error)}[/]");
+        }
     }
     
     

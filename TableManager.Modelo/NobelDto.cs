@@ -21,4 +21,9 @@ public class NobelDto
     public DateTime? DeathDate { get; set; }
     public string? DeathCity { get; set; }
     public string? DeathCountry { get; set; }
+
+    public (int Year, string Category, int LaureateId) GetImportKey()
+    {
+        return (Year, Category.Replace(" ", "").Trim().ToLowerInvariant(), LaureateId);
+    }
 }

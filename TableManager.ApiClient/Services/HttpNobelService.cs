@@ -1,7 +1,9 @@
 using System.Net;
 using System.Net.Http.Json;
-using TableManager.Contracts.Routing;
+
 using TableManager.Modelo;
+using TableManager.Contracts.Routing;
+using TableManager.Contracts.Enums;
 
 namespace TableManager.ApiClient.Services;
 
@@ -39,6 +41,24 @@ public class HttpNobelService(HttpClient client)
     public Task<HttpResponseMessage> DeleteAsync(int id)
     {
         return client.DeleteAsync(Endpoints.Nobel.DeletePath(id));
+    }
+
+    public async Task<HttpResponseMessage> ValidateCsvAsync(byte[] file, string fileName)
+    {
+        using var content = new MultipartFormDataContent();
+        content.Add(new ByteArrayContent(file), "file", fileName);
+        return await client.PostAsync(Endpoints.Nobel.ValidateCsvPath, content);
+    }
+
+    public async Task<HttpResponseMessage> ImportCsvAsync(byte[] file, string fileName, ImportMode mode, string password)
+    {
+        using var content = new MultipartFormDataContent();
+        
+        content.Add(new ByteArrayContent(file), "file", fileName);
+        content.Add(new StringContent(mode.ToString()), "mode");
+        content.Add(new StringContent(password), "password");
+        
+        return await client.PostAsync(Endpoints.Nobel.ImportCsvPath, content);
     }
     
     

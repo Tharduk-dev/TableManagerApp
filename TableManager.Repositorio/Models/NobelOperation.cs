@@ -7,5 +7,6 @@ public record NobelOperation(
     OperationType Type,
     NobelDto? Before,
     NobelDto? After,
-    DataRowState BeforeState = DataRowState.Detached
+    DataRowState BeforeState = DataRowState.Detached,
+    DataSet? BeforeImport = null
 );

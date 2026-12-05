@@ -28,6 +28,7 @@ internal class Program
         builder.Services.AddScoped<AuthService>();
         builder.Services.AddScoped<ITokenService, TokenService>();
         builder.Services.AddPersistence(builder.Configuration);
+        builder.Services.AddScoped<NobelCsvService>();
         
         var app = builder.Build();
         

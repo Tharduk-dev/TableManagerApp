@@ -1,5 +1,6 @@
 using System.Data;
 using MySql.Data.MySqlClient;
+using TableManager.Contracts.Enums;
 using TableManager.Modelo;
 using TableManager.Repositorio.Interfaces;
 using TableManager.Repositorio.Mappers;
@@ -247,18 +248,75 @@ public class NobelDisconnectedDao(string connectionString) : INobelDao
                             r.RowState == DataRowState.Deleted
                             && r.Field<int>("Id", DataRowVersion.Original) == before.Id
                         );
-                        
+
                         row.RejectChanges();
-                        
+
                         if (operation.BeforeState == DataRowState.Modified)
                             DataRowMapper<NobelDto>.ToRow(before, row, nameof(NobelDto.Id));
                     }
+
+                    break;
+                }
+                case OperationType.Import:
+                {
+                    _dataSet.Dispose();
+                    
+                    _dataSet = operation.BeforeImport!;
                     break;
                 }
             }
-            
+
             _history.Pop();
             return true;
+        }
+    }
+
+    public Task<int> ImportAsync(List<NobelDto> nobels, ImportMode mode)
+    {
+        lock (_lock)
+        {
+            var original = _dataSet ?? throw new InvalidOperationException("Sin dataset activo");
+            var working = original.Copy();
+            var table = working.Tables["nobel"]!;
+            var nextId = _nextId;
+            
+            var rows = table.AsEnumerable()
+                .Where(r => r.RowState != DataRowState.Deleted)
+                .ToList();
+            
+            if (mode == ImportMode.Replace)
+                foreach (var row in rows)
+                    row.Delete();
+            else
+            {
+                var keys = rows.Select(DataRowMapper<NobelDto>.ToDto)
+                    .Select(n => n.GetImportKey())
+                    .ToHashSet();
+                
+                nobels = nobels.Where(n => keys.Add(n.GetImportKey())).ToList();
+            }
+
+            if (nobels.Count == 0)
+            {
+                working.Dispose();
+                return Task.FromResult(0);
+            }
+
+            foreach (var nobel in nobels)
+            {
+                var row = table.NewRow();
+                DataRowMapper<NobelDto>.ToRow(nobel, row, nameof(NobelDto.Id));
+                row[nameof(NobelDto.Id)] = nextId++;
+                table.Rows.Add(row);
+            }
+
+            var operation = new NobelOperation(OperationType.Import, null, null, BeforeImport: original);
+            _history.Push(operation);
+
+            _dataSet = working;
+            _nextId = nextId;
+            
+            return Task.FromResult(nobels.Count);
         }
     }
 }

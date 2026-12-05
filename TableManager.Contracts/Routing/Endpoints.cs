@@ -38,10 +38,15 @@ public static class Endpoints
         public const string Create = "";
         public const string Update = "{id:int}";
         public const string Delete = "{id:int}";
+        public const string ValidateCsv = "csv/validate";
+        public const string ImportCsv = "csv/import";
         
         // Rutas para clientes
         public const string GetAllPath = BasePath + "/" + GetAll;
         public const string CreatePath = BasePath;
+        public const string ValidateCsvPath = BasePath + "/" + ValidateCsv;
+        public const string ImportCsvPath = BasePath + "/" + ImportCsv;
+        
         public static string GetByIdPath(int id) => $"{BasePath}/{id}";
         public static string UpdatePath(int id) => $"{BasePath}/{id}";
         public static string DeletePath(int id) => $"{BasePath}/{id}";
