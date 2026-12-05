@@ -45,6 +45,7 @@ public class NobelDisconnectedDao(string connectionString) : INobelDao
             var row = Table.NewRow();
             DataRowMapper<NobelDto>.ToRow(nobel, row, nameof(NobelDto.Id));
             Table.Rows.Add(row);
+            nobel.Id = Co
             return Task.CompletedTask;
         }
     }
@@ -99,7 +100,6 @@ public class NobelDisconnectedDao(string connectionString) : INobelDao
             idColumn.AutoIncrement = true;
             idColumn.AutoIncrementSeed = -1;
             idColumn.AutoIncrementStep = -1;
-            
             
             _dataSet = dataSet;
         }

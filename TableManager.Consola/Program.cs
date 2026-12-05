@@ -1,40 +1,33 @@
-﻿using System.Text;
-using System.Net.Http.Json;
-using Newtonsoft.Json;
-using Spectre.Console;
-
-using Microsoft.Extensions.Hosting;
+﻿using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
-
-using Consola.Options;
+using Spectre.Console;
 using TableManager.Modelo;
 using TableManager.Contracts.Enums;
-using TableManager.Contracts.DTOs;
-using TableManager.Contracts.Routing;
+using TableManager.ApiClient.Options;
+using TableManager.ApiClient.Services;
+
 
 namespace Consola;
 
 class Program
 {
-    private static HttpClient Client = null!;
-    private static string jwtToken = "";
+    private static string _jwtToken = "";
+    private static HttpClient _client = null!;
+    
+    private static HttpAuthService _auth = null!;
+    private static HttpNobelService _nobel = null!;
+    private static HttpPersistenceService _persistence = null!;
     
     static async Task Main(string[] args)
     {
-        
         var builder = Host.CreateApplicationBuilder(
-            new HostApplicationBuilderSettings
-            {
-                Args = args,
-                ContentRootPath = AppContext.BaseDirectory,
-            });
+            new HostApplicationBuilderSettings { Args = args, ContentRootPath = AppContext.BaseDirectory}
+        );
 
         builder.Services.AddOptions<ApiOptions>()
             .Bind(builder.Configuration.GetSection(ApiOptions.SectionName))
-            .Validate(o => Uri.TryCreate(
-                    o.BaseUrl, UriKind.Absolute, out _),
-                "Invalid BaseUrl")
+            .Validate(o => Uri.TryCreate( o.BaseUrl, UriKind.Absolute, out _),"Invalid BaseUrl")
             .ValidateOnStart();
 
         builder.Services.AddHttpClient("TableManager", (services, client) =>
@@ -45,15 +38,12 @@ class Program
         
         using var host = builder.Build();
         
-        Client = host.Services.GetRequiredService<IHttpClientFactory>().CreateClient("TableManager");
+        _client = host.Services.GetRequiredService<IHttpClientFactory>().CreateClient("TableManager");
+        _auth = new HttpAuthService(_client);
+        _nobel = new HttpNobelService(_client);
+        _persistence = new HttpPersistenceService(_client);
         
-        
-        
-        
-        
-        
-        
-        
+        // CONSOLA
         while (true)
         {
             AnsiConsole.Clear();
@@ -88,20 +78,15 @@ class Program
     private static async Task Entrar()
     {
         AnsiConsole.MarkupLine("[cyan]Autenticando...[/]");
-        var autenticado = await Autenticar();
 
-        if (!autenticado) return;
-        if (string.IsNullOrEmpty(jwtToken))
+        if (!await Autenticar()) return;
+        if (string.IsNullOrEmpty(_jwtToken))
         {
             AnsiConsole.MarkupLine("[yellow]No se ha obtenido un token válido[/]");
             return;
         }
-        
-        Client.DefaultRequestHeaders.Authorization =
-            new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", jwtToken);
-        
-        var response = await Client.GetAsync(Endpoints.Auth.CheckPath);
-        if (response.IsSuccessStatusCode)
+
+        if (await _auth.CheckAsync(_jwtToken))
         {
             AnsiConsole.MarkupLine("[bold cyan]Bienvenido a TableManager[/]");
             await MenuAutenticado();
@@ -118,22 +103,16 @@ class Program
         var password = AnsiConsole.Prompt(
             new TextPrompt<string>("[cyan]Contraseña:[/]").Secret()
         );
-
-        var credenciales = new { UserName = username, Password = password };
-        string? json = JsonConvert.SerializeObject(credenciales);
-        StringContent? data = new StringContent(json, Encoding.UTF8, "application/json");
-
-        var response = await Client.PostAsync(Endpoints.Auth.BasePath, data);
-        if (response.IsSuccessStatusCode)
+        
+        var token = await _auth.LoginAsync(username, password);
+        
+        if (token is null)
         {
-            var result = await response.Content.ReadAsStringAsync();
-            var tokenResponse = JsonConvert.DeserializeObject<dynamic>(result);
-            if (tokenResponse == null) return false;
-            jwtToken = tokenResponse.token;
-            return true;
+            AnsiConsole.MarkupLine("[bold red]Error de autenticación[/]");
+            return false;
         }
-        AnsiConsole.MarkupLine("[bold red]Error de autenticación[/]");
-        return false;
+        _jwtToken = token;
+        return true;
     }
 
     private static async Task MenuAutenticado()
@@ -193,8 +172,8 @@ class Program
 
                 case "Cerrar sesión":
                     if (!await ConfirmarSalida()) continue;
-                    jwtToken = string.Empty;
-                    Client.DefaultRequestHeaders.Authorization = null;
+                    _jwtToken = string.Empty;
+                    _auth.Logout();
                     return;
             }
 
@@ -202,21 +181,18 @@ class Program
             Console.ReadKey(true);
         }
     }
-
+    
+    // PERSISTENCIA
     private static async Task<PersistenceMode> ObtenerModoPersistencia()
     {
-        using var response = await Client.GetAsync(Endpoints.Persistence.GetModePath);
-        response.EnsureSuccessStatusCode();
-        var mode = await response.Content.ReadAsStringAsync();
-        
-        return Enum.Parse<PersistenceMode>(mode.Trim().Trim('"'), true);
+        return await _persistence.GetModeAsync();
     }
-
+    
     private static async Task<bool> HayCambiosPendientes()
     {
-        return await Client.GetFromJsonAsync<bool>(Endpoints.Persistence.HasChangesPath);
+        return await _persistence.HasChangesAsync();
     }
-
+    
     private static async Task MostrarEstadoPersistencia()
     {
         var mode = await ObtenerModoPersistencia();
@@ -230,11 +206,45 @@ class Program
         
         AnsiConsole.Write(new Rule());
     }
+    
+    private static async Task CambiarModoPersistencia()
+    {
+        var actual = await ObtenerModoPersistencia();
+        var nuevo = actual == PersistenceMode.Connected 
+            ? PersistenceMode.Disconnected : PersistenceMode.Connected;
+
+        if (!AnsiConsole.Confirm($"¿Cambiar de {actual} a {nuevo}?"))
+            return;
+        
+        var password = AnsiConsole.Prompt(new TextPrompt<string>("[cyan]Contraseña:[/]").Secret());
+        using var response = await _persistence.ChangeModeAsync(nuevo, password);
+        
+        if (!response.IsSuccessStatusCode)
+        {
+            AnsiConsole.MarkupLine($"[red]Error {response.StatusCode}[/]");
+            return;
+        }
+        
+        AnsiConsole.MarkupLine($"[green]Cambio a {nuevo} solicitado[/]");
+    }
+    
+    private static async Task<bool> GuardarCambios()
+    {
+        if (!await _persistence.SaveAsync())
+        {
+            AnsiConsole.MarkupLine("[red]No se han podido guardar los cambios[/]");
+            return false;
+        }
+        
+        AnsiConsole.MarkupLine("[green]Cambios guardados correctamente[/]");
+        return true;
+    }
+    
+    // NOBEL
 
     private static async Task ListarNobel()
     {
-        var nobelList = await Client.GetFromJsonAsync<List<NobelDto>>(Endpoints.Nobel.GetAllPath);
-        
+        var nobelList = await _nobel.GetAllAsync();
         if (nobelList is null || nobelList.Count == 0)
         {
             AnsiConsole.MarkupLine("[yellow]No existen registros[/]");
@@ -264,84 +274,13 @@ class Program
         AnsiConsole.MarkupLine($"\n[cyan]Total de registros: {nobelList.Count}[/]");
     }
 
-    private static async Task<bool> ConfirmarSalida()
-    {
-        var mode = await ObtenerModoPersistencia();
-        
-        if (mode != PersistenceMode.Disconnected) return true;
-        if (!await HayCambiosPendientes()) return true;
-
-        var opcion = AnsiConsole.Prompt(
-            new SelectionPrompt<string>()
-                .Title("[yellow]Existen cambios pendientes. ¿Qué quieres hacer?[/]")
-                .AddChoices(
-                    "Guardar y salir",
-                    "Salir sin guardar",
-                    "Cancelar"
-                )
-            );
-
-        switch (opcion)
-        {
-            case "Guardar y salir":
-                return await GuardarCambios();
-            case "Salir sin guardar":
-                return true;
-            default:
-                return false;
-        }
-    }
-
-    private static async Task<bool> GuardarCambios()
-    {
-        using var response = await Client.PostAsync(Endpoints.Persistence.SavePath, null);
-        if (!response.IsSuccessStatusCode)
-        {
-            AnsiConsole.MarkupLine("[red]No se han podido guardar los cambios[/]");
-            return false;
-        }
-        
-        AnsiConsole.MarkupLine("[green]Cambios guardados correctamente[/]");
-        return true;
-    }
-
-    private static async Task CambiarModoPersistencia()
-    {
-        var actual = await ObtenerModoPersistencia();
-        var nuevo = actual == PersistenceMode.Connected 
-            ? PersistenceMode.Disconnected : PersistenceMode.Connected;
-
-        if (!AnsiConsole.Confirm($"¿Cambiar de {actual} a {nuevo}?"))
-            return;
-        var password = AnsiConsole.Prompt(new TextPrompt<string>("[cyan]Contraseña:[/]").Secret());
-        var request = new ChangePersistenceRequest
-        {
-            Mode = nuevo,
-            Password = password
-        };
-
-        using var response = await Client.PutAsJsonAsync(Endpoints.Persistence.ChangeModePath, request);
-        if (!response.IsSuccessStatusCode)
-        {
-            AnsiConsole.MarkupLine($"[red]Error {response.StatusCode}[/]");
-            return;
-        }
-        
-        AnsiConsole.MarkupLine($"[green]Cambio a {nuevo} solicitado[/]");
-    }
-
     private static async Task<NobelDto?> ObtenerNobel(int id)
     {
-        using var response = await Client.GetAsync(Endpoints.Nobel.GetByIdPath(id));
-        if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
-        {
+        var nobel = await _nobel.GetByIdAsync(id);
+        if (nobel is null)
             AnsiConsole.MarkupLine("[yellow]Registro no encontrado[/]");
-            return null;
-        }
 
-        response.EnsureSuccessStatusCode();
-        
-        return await response.Content.ReadFromJsonAsync<NobelDto>();
+        return nobel;
     }
 
     private static async Task BuscarNobel()
@@ -354,7 +293,7 @@ class Program
 
     private static void MostrarNobel(NobelDto nobel)
     {
-        var Table = new Table()
+        var table = new Table()
             .Border(TableBorder.Rounded)
             .AddColumn("Campo")
             .AddColumn("Valor");
@@ -362,30 +301,27 @@ class Program
         foreach (var property in typeof(NobelDto).GetProperties())
         {
             var value = property.GetValue(nobel)?.ToString() ?? "-";
-            Table.AddRow(property.Name, Markup.Escape(value));
+            table.AddRow(property.Name, Markup.Escape(value));
         }
         
-        AnsiConsole.Write(Table);
+        AnsiConsole.Write(table);
     }
     
     private static async Task CrearNobel()
     {
         var nobel = SolicitarDatosNobel();
-
         if (!AnsiConsole.Confirm("¿Crear registro?"))
             return;
 
-        using var response = await Client.PostAsJsonAsync(Endpoints.Nobel.CreatePath, nobel);
+        var result = await _nobel.CreateAsync(nobel);
 
-        if (!response.IsSuccessStatusCode)
+        if (!result.Success)
         {
-            AnsiConsole.MarkupLine($"[red]Error: {response.StatusCode}[/]");
+            AnsiConsole.MarkupLine($"[red]Error: {result.HttpStatusCode}[/]");
             return;
         }
 
-        var creado = await response.Content.ReadFromJsonAsync<NobelDto>();
-
-        AnsiConsole.MarkupLine($"[green]Registro creado con ID: {creado?.Id}[/]");
+        AnsiConsole.MarkupLine($"[green]Registro creado con ID: {result.Created?.Id}[/]");
     }
     
     private static async Task ModificarNobel()
@@ -398,7 +334,7 @@ class Program
         if (!AnsiConsole.Confirm("¿Guardar modificaciones?"))
             return;
 
-        using var response = await Client.PutAsJsonAsync(Endpoints.Nobel.UpdatePath(id), nobel);
+        using var response = await _nobel.UpdateAsync(id, nobel);
         if (!response.IsSuccessStatusCode)
         {
             AnsiConsole.MarkupLine($"[red]Error: {response.StatusCode}[/]");
@@ -418,7 +354,7 @@ class Program
         if (!AnsiConsole.Confirm("[red]¿Eliminar este registro?[/]", false))
             return;
 
-        using var response = await Client.DeleteAsync(Endpoints.Nobel.DeletePath(id));
+        using var response = await _nobel.DeleteAsync(id);
         if (!response.IsSuccessStatusCode)
         {
             AnsiConsole.MarkupLine($"[red]Error: {response.StatusCode}[/]");
@@ -498,5 +434,37 @@ class Program
                 "yyyy-MM-dd",
                 System.Globalization.CultureInfo.InvariantCulture
             );
+    }
+    
+    
+    
+    // SALIDA
+    
+    private static async Task<bool> ConfirmarSalida()
+    {
+        var mode = await ObtenerModoPersistencia();
+        
+        if (mode != PersistenceMode.Disconnected) return true;
+        if (!await HayCambiosPendientes()) return true;
+
+        var opcion = AnsiConsole.Prompt(
+            new SelectionPrompt<string>()
+                .Title("[yellow]Existen cambios pendientes. ¿Qué quieres hacer?[/]")
+                .AddChoices(
+                    "Guardar y salir",
+                    "Salir sin guardar",
+                    "Cancelar"
+                )
+        );
+
+        switch (opcion)
+        {
+            case "Guardar y salir":
+                return await GuardarCambios();
+            case "Salir sin guardar":
+                return true;
+            default:
+                return false;
+        }
     }
 }

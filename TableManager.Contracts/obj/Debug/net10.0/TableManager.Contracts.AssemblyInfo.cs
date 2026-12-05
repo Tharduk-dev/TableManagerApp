@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("TableManager.Contracts")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+57886bbdbf85f0602a9301d95b9d7fcac308bc1b")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+83a719f95031af486f1747c6a5c6140b67239509")]
 [assembly: System.Reflection.AssemblyProductAttribute("TableManager.Contracts")]
 [assembly: System.Reflection.AssemblyTitleAttribute("TableManager.Contracts")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

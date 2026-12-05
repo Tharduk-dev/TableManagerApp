@@ -9,6 +9,7 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <ProjectReference Include="..\TableManager.ApiClient\TableManager.ApiClient.csproj" />
         <ProjectReference Include="..\TableManager.Contracts\TableManager.Contracts.csproj" />
         <ProjectReference Include="..\TableManager.Modelo\TableManager.Modelo.csproj" />
     </ItemGroup>
@@ -24,6 +25,10 @@
       <PackageReference Include="Microsoft.Extensions.Http" Version="11.0.0" />
       <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
       <PackageReference Include="Spectre.Console" Version="0.57.2" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <Folder Include="Options\" />
     </ItemGroup>
 
 </Project>
