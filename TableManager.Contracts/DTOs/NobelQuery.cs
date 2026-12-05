@@ -4,6 +4,7 @@ namespace TableManager.Contracts.DTOs;
 
 public class NobelQuery
 {
+    [Range(1901, int.MaxValue)]
     public int? Year { get; set; }
     public string? Country { get; set; }
     public string? Name { get; set; }

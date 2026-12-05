@@ -10,6 +10,12 @@ public static class NobelQueryExtensions
         if (query.Year.HasValue)
             source = source.Where(n => n.Year == query.Year.Value);
 
+        if (!string.IsNullOrWhiteSpace(query.Name))
+        {
+            var name = query.Name.Trim().ToLowerInvariant();
+            source = source.Where(n => n.FullName.ToLower().Contains(name));
+        }
+
         if (!string.IsNullOrWhiteSpace(query.Country))
         {
             var country = query.Country.Trim().ToLowerInvariant();

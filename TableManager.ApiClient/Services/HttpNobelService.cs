@@ -10,7 +10,7 @@ namespace TableManager.ApiClient.Services;
 
 public class HttpNobelService(HttpClient client)
 {
-    public async Task<PagedResult<NobelDto>?> GetAllAsync(NobelQuery? query = null)
+    public async Task<PagedResult<NobelDto>> GetAllAsync(NobelQuery? query = null)
     {
         query ??= new NobelQuery();
 

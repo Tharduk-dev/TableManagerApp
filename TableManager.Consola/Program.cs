@@ -282,7 +282,10 @@ class Program
         while (true)
         {
             AnsiConsole.Clear();
-
+            AnsiConsole.MarkupLine("[bold cyan]Listado de premios Nobel[/]");
+            MostrarFiltros(query);
+            AnsiConsole.WriteLine();
+            
             var result = await _nobel.GetAllAsync(query);
             if (result.Items.Count == 0)
                 AnsiConsole.MarkupLine("[yellow]No existen resultados[/]");
@@ -525,9 +528,10 @@ class Program
             );
     }
 
-    private static string? SolicitarFiltro(string question)
+    private static string? SolicitarFiltro(string question, string hint)
     {
-        var value = AnsiConsole.Prompt(new TextPrompt<string>($"[cyan]{question}[/]").AllowEmpty()).Trim();
+        var value = AnsiConsole.Prompt(
+            new TextPrompt<string>($"[cyan]{question}[/] [grey]{hint}[/]").AllowEmpty()).Trim();
         return string.IsNullOrWhiteSpace(value) ? null : value;
     }
 
@@ -535,7 +539,7 @@ class Program
     {
         AnsiConsole.MarkupLine("[grey]Deja vacío el campo que no quieras usar[/]");
 
-        var year = AnsiConsole.Prompt(new TextPrompt<string>("[cyan]Año:[/]").AllowEmpty()
+        var year = AnsiConsole.Prompt(new TextPrompt<string>("[cyan]Año:[/] [grey](Ej. 1921)[/]").AllowEmpty()
             .Validate(v => 
                 string.IsNullOrWhiteSpace(v) || (int.TryParse(v, out var y) && y >= 1901)
                 ? ValidationResult.Success()
@@ -543,12 +547,31 @@ class Program
             )
         );
 
-        query.Country = SolicitarFiltro("Pais de nacimiento");
-        query.Name = SolicitarFiltro("Nombre");
-        query.Category = SolicitarFiltro("Categoría");
-        query.Sex = SolicitarFiltro("Sexo");
+        query.Year = int.TryParse(year, out var parsedYear) ? parsedYear : null;
+        query.Country = SolicitarFiltro("Pais de nacimiento", "Ej. Spain, France");
+        query.Name = SolicitarFiltro("Nombre", "Ej. Einstein, Curie");
+        query.Category = SolicitarFiltro("Categoría", "Chemistry | Economics | Literature | Medicine | Peace | Physics");
+        query.Sex = SolicitarFiltro("Sexo", "Male | Female");
 
         query.Page = 1;
+    }
+
+    private static void MostrarFiltros(NobelQuery query)
+    {
+        var filters = new List<string>();
+        
+        if (query.Year.HasValue) filters.Add($"Año: {query.Year}");
+        if (!string.IsNullOrWhiteSpace(query.Name)) filters.Add($"Nombre: {query.Name}");
+        if (!string.IsNullOrWhiteSpace(query.Category)) filters.Add($"Categoria: {query.Category}");
+        if (!string.IsNullOrWhiteSpace(query.Sex)) filters.Add($"Sexo: {query.Sex}");
+
+        if (filters.Count == 0)
+        {
+            AnsiConsole.MarkupLine("[grey]Sin filtros activos[/]");
+            return;
+        }
+        
+        AnsiConsole.MarkupLine($"[grey]Filtros activos:[/] [cyan]{Markup.Escape(string.Join(" | ", filters))}[/]");
     }
     
     // CSV
