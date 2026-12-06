@@ -15,8 +15,10 @@ public static class PersistenceExtensions
         this IServiceCollection services,
         IConfiguration configuration)
     {
-        var connectionString = configuration.GetConnectionString("MariaDB")
-            ?? throw new InvalidOperationException("MariaDB not found");
+        var connectionString = configuration.GetConnectionString("MariaDB");
+            
+        if (string.IsNullOrEmpty(connectionString)) 
+            throw new InvalidOperationException("La cadena de conexión MariaDB no está configurada");
 
         services.AddOptions<PersistenceOptions>()
             .Bind(configuration.GetRequiredSection(PersistenceOptions.SectionName))

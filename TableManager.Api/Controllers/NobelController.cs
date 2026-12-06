@@ -37,13 +37,21 @@ public class NobelController(
     [HttpPost(Endpoints.Nobel.Create)]
     public async Task<ActionResult<NobelDto>> Create([FromBody] NobelDto dto)
     {
+        if (dto.Id != 0)
+            return BadRequest("No se puede asignar un ID manualmente");
+        
         await dao.InsertAsync(dto);
         return Ok(dto);
     }
 
     [HttpPut(Endpoints.Nobel.Update)]
-    public async Task<ActionResult<NobelDto>> Update([FromBody] NobelDto dto)
+    public async Task<ActionResult<NobelDto>> Update(int id, [FromBody] NobelDto dto)
     {
+        if (id != dto.Id)
+            return BadRequest("Los ids no coinciden");
+        if (await dao.GetByIdAsync(dto.Id) is null)
+            return NotFound("No existe ningun nobel con ese id");
+        
         await dao.UpdateAsync(dto);
         return Ok(dto);
     }

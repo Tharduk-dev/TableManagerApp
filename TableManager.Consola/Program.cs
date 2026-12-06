@@ -1,6 +1,7 @@
 ﻿using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Json;
+using Microsoft.Extensions.Configuration;
 using Spectre.Console;
 
 using Microsoft.Extensions.Hosting;
@@ -31,8 +32,9 @@ class Program
         );
 
         builder.Services.AddOptions<ApiOptions>()
-            .Bind(builder.Configuration.GetSection(ApiOptions.SectionName))
-            .Validate(o => Uri.TryCreate( o.BaseUrl, UriKind.Absolute, out _),"Invalid BaseUrl")
+            .Bind(builder.Configuration.GetRequiredSection(ApiOptions.SectionName))
+            .Validate(o => Uri.TryCreate( o.BaseUrl, UriKind.Absolute, out var uri)
+                && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps),"Invalid BaseUrl")
             .ValidateOnStart();
 
         builder.Services.AddHttpClient("TableManager", (services, client) =>
@@ -42,6 +44,7 @@ class Program
         });
         
         using var host = builder.Build();
+        await host.StartAsync();
         
         _client = host.Services.GetRequiredService<IHttpClientFactory>().CreateClient("TableManager");
         _auth = new HttpAuthService(_client);
@@ -73,6 +76,7 @@ class Program
                     break;
                 case "Salir":
                     AnsiConsole.MarkupLine("[green]Hasta pronto[/]");
+                    await host.StopAsync();
                     return;
             }
 

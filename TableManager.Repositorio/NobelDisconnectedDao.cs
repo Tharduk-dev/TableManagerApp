@@ -156,7 +156,7 @@ public class NobelDisconnectedDao(string connectionString) : INobelDao
             
             _dataSet?.Dispose();
             _dataSet = null;
-            _history.Clear();
+            ClearHistory();
         }
     }
     
@@ -167,7 +167,7 @@ public class NobelDisconnectedDao(string connectionString) : INobelDao
             if (_dataSet is null) return;
             if (!_dataSet.HasChanges())
             {
-                _history.Clear();
+                ClearHistory();
                 return;
             }
             
@@ -203,7 +203,8 @@ public class NobelDisconnectedDao(string connectionString) : INobelDao
             }
             
             _dataSet.AcceptChanges();
-            _history.Clear();
+            ClearHistory();
+            _dataSet.Dispose();
             _dataSet = null;
             LoadData();
         }
@@ -337,5 +338,11 @@ public class NobelDisconnectedDao(string connectionString) : INobelDao
         }
         
         return new PagedResult<NobelDto>(items, query.Page, query.PageSize, totalCount);
+    }
+
+    private void ClearHistory()
+    {
+        while (_history.TryPop(out var operation))
+            operation.BeforeImport?.Dispose();
     }
 }

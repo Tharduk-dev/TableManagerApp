@@ -12,9 +12,9 @@ public class HttpAuthService(HttpClient client)
     {
         var credenciales = new { UserName = username, Password = password };
         var json = JsonConvert.SerializeObject(credenciales);
-        var data = new StringContent(json, Encoding.UTF8, "application/json");
+        using var data = new StringContent(json, Encoding.UTF8, "application/json");
 
-        var response = await client.PostAsync(Endpoints.Auth.BasePath, data);
+        using var response = await client.PostAsync(Endpoints.Auth.BasePath, data);
         if (!response.IsSuccessStatusCode) return null;
         
         var result = await response.Content.ReadAsStringAsync(); 
