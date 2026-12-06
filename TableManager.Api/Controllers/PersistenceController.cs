@@ -3,7 +3,6 @@ using System.Text.Json.Nodes;
 
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Options;
 
 using TableManager.Api.Services;
 using TableManager.Contracts.DTOs;
@@ -45,8 +44,10 @@ public class PersistenceController(
         if (!System.IO.File.Exists(path))
             path = Path.Combine(environment.ContentRootPath, "appsettings.json");
         
-        var json = JsonNode.Parse(await System.IO.File.ReadAllTextAsync(path))!;
-        json[PersistenceOptions.SectionName]!["Mode"] = request.Mode.Value.ToString();
+        var json = JsonNode.Parse(await System.IO.File.ReadAllTextAsync(path))!.AsObject();
+        if (json[PersistenceOptions.SectionName] is null)
+            json[PersistenceOptions.SectionName] = new JsonObject();
+        json[PersistenceOptions.SectionName]!["Mode"] = mode.ToString();
 
         var jsonString = json.ToJsonString(new JsonSerializerOptions { WriteIndented = true });
         

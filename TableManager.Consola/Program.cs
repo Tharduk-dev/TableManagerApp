@@ -239,7 +239,7 @@ class Program
         {
             var error = await response.Content.ReadAsStringAsync();
             AnsiConsole.MarkupLine($"[red]Error {response.StatusCode}[/]");
-            AnsiConsole.MarkupLine($"[red]{Markup.Escape(error)}");
+            AnsiConsole.MarkupLine($"[red]{Markup.Escape(error)}[/]");
             
             var active = await ObtenerModoPersistencia();
             AnsiConsole.MarkupLine($"[yellow]Modo activo: {active}[/]");

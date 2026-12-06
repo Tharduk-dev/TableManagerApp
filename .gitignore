@@ -1,15 +1,30 @@
-### Environment variables
+### Compilación .NET
+bin/
+obj/
+TestResults/
+
+### IDE
+.idea/
+.vs/
+*.user
+*.suo
+*.DotSettings.user
+
+### macOS
+.DS_Store
+
+### Variables de entorno
 .env
 .env.*
 !.env.example
 
-### ASP.NET Core configuration
+### Configuración ASP.NET Core
 appsettings.Development.json
 appsettings.Local.json
 appsettings.Production.json
 appsettings.Staging.json
 
-### Secrets and certificates
+### Secretos y certificados
 secrets.json
 *.pfx
 *.p12
@@ -20,46 +35,13 @@ secrets.json
 logs/
 *.log
 
-### Local databases
+### Bases de datos locales
 *.db
 *.db-shm
 *.db-wal
 *.sqlite
 *.sqlite3
 
-### Docker local configuration
-docker-compose.override.yml
-compose.override.yaml
-
-### Environment variables
-.env
-.env.*
-!.env.example
-
-### ASP.NET Core configuration
-appsettings.Development.json
-appsettings.Local.json
-appsettings.Production.json
-appsettings.Staging.json
-
-### Secrets and certificates
-secrets.json
-*.pfx
-*.p12
-*.key
-*.pem
-
-### Logs
-logs/
-*.log
-
-### Local databases
-*.db
-*.db-shm
-*.db-wal
-*.sqlite
-*.sqlite3
-
-### Docker local configuration
+### Docker
 docker-compose.override.yml
 compose.override.yaml
