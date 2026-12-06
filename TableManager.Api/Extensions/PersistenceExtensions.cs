@@ -17,7 +17,7 @@ public static class PersistenceExtensions
     {
         var connectionString = configuration.GetConnectionString("MariaDB");
             
-        if (string.IsNullOrEmpty(connectionString)) 
+        if (string.IsNullOrWhiteSpace(connectionString)) 
             throw new InvalidOperationException("La cadena de conexión MariaDB no está configurada");
 
         services.AddOptions<PersistenceOptions>()

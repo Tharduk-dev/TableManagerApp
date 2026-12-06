@@ -18,7 +18,7 @@ public class PersistenceService(NobelDisconnectedDao disconnectedDao)
             switch (mode)
             {
                 case PersistenceMode.Connected:
-                    disconnectedDao.SaveChanges();
+                    disconnectedDao.SaveChanges(reload: false);
                     disconnectedDao.UnloadData();
                     break;
                 

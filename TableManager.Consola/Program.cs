@@ -237,11 +237,16 @@ class Program
         
         if (!response.IsSuccessStatusCode)
         {
+            var error = await response.Content.ReadAsStringAsync();
             AnsiConsole.MarkupLine($"[red]Error {response.StatusCode}[/]");
+            AnsiConsole.MarkupLine($"[red]{Markup.Escape(error)}");
+            
+            var active = await ObtenerModoPersistencia();
+            AnsiConsole.MarkupLine($"[yellow]Modo activo: {active}[/]");
             return;
         }
         
-        AnsiConsole.MarkupLine($"[green]Cambio a {nuevo} solicitado[/]");
+        AnsiConsole.MarkupLine($"[green]Modo de persistencia cambiado a {nuevo}[/]");
     }
     
     private static async Task<bool> GuardarCambios()

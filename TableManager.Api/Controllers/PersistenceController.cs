@@ -17,10 +17,10 @@ namespace TableManager.Api.Controllers;
 [Authorize]
 [Route(Endpoints.Persistence.BasePath)]
 public class PersistenceController(
-    IOptionsMonitor<PersistenceOptions> options,
     IWebHostEnvironment environment,
     AuthService authService,
-    PersistenceService persistenceService
+    PersistenceService persistenceService,
+    ILogger<PersistenceController> logger
 ) : ControllerBase
 {
     [HttpGet(Endpoints.Persistence.GetMode)]
@@ -37,7 +37,8 @@ public class PersistenceController(
 
         if (request.Mode is null || !Enum.IsDefined(request.Mode.Value))
             return BadRequest("Modo de persistencia no válido");
-
+        
+        var mode = request.Mode.Value;
         var settingsFile = $"appsettings.{environment.EnvironmentName}.json";
         var path = Path.Combine(environment.ContentRootPath,settingsFile);
 
@@ -48,9 +49,22 @@ public class PersistenceController(
         json[PersistenceOptions.SectionName]!["Mode"] = request.Mode.Value.ToString();
 
         var jsonString = json.ToJsonString(new JsonSerializerOptions { WriteIndented = true });
-        await System.IO.File.WriteAllTextAsync(path, jsonString);
+        
+        persistenceService.ChangeMode(mode);
 
-        return Ok(request.Mode.Value.ToString());
+        try
+        {
+            await System.IO.File.WriteAllTextAsync(path, jsonString);
+        }
+        catch (Exception e) when ( e is IOException or UnauthorizedAccessException)
+        {
+            logger.LogError(e, "Error guardando el modo de persistencia");
+            return Problem(
+                detail:
+                $"El modo ha cambiado pero no se ha guardado la configuración. Modo Activo: {persistenceService.ActiveMode}");
+        }
+        
+        return Ok(persistenceService.ActiveMode.ToString());
     }
 
     [HttpGet(Endpoints.Persistence.HasChanges)]

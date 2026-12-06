@@ -160,7 +160,7 @@ public class NobelDisconnectedDao(string connectionString) : INobelDao
         }
     }
     
-    public void SaveChanges()
+    public void SaveChanges(bool reload = true)
     {
         lock (_lock)
         {
@@ -204,6 +204,8 @@ public class NobelDisconnectedDao(string connectionString) : INobelDao
             
             _dataSet.AcceptChanges();
             ClearHistory();
+
+            if (!reload) return;
             _dataSet.Dispose();
             _dataSet = null;
             LoadData();
