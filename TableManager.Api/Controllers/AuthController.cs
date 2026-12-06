@@ -8,12 +8,12 @@ namespace TableManager.Api.Controllers;
 
 [ApiController]
 [Route(Endpoints.Auth.BasePath)]
-public class AuthController(ITokenService tokenService, AuthService authService) : ControllerBase
+public class AuthController(TokenService tokenService, AuthService authService) : ControllerBase
 {
     [HttpPost()]
-    public IActionResult Authenticate([FromBody] UserCredentials credentials)
+    public async Task<IActionResult> Authenticate([FromBody] UserCredentials credentials)
     {
-        if (!authService.ValidateCredentials(credentials.UserName, credentials.Password))
+        if (!await authService.ValidateCredentials(credentials.UserName, credentials.Password))
             return Unauthorized("Credenciales no válidas");
         
         var token = tokenService.GenerateToken(credentials.UserName);

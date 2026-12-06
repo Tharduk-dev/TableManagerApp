@@ -7,7 +7,7 @@ using TableManager.Api.Options;
 
 namespace TableManager.Api.Services;
 
-public class TokenService(IOptions<JwtOptions> options) : ITokenService
+public class TokenService(IOptions<JwtOptions> options)
 {
     public string GenerateToken(string username)
     {

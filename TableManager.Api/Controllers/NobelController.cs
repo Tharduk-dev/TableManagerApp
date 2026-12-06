@@ -89,7 +89,7 @@ public class NobelController(
     [HttpPost(Endpoints.Nobel.ImportCsv)]
     public async Task<IActionResult> ImportCsv(IFormFile file, [FromForm] ImportMode? mode, [FromForm] string password)
     {
-        if (!authService.ValidateCredentials(User.Identity?.Name, password))
+        if (!await authService.ValidateCredentials(User.Identity?.Name, password))
             return Forbid();
 
         if (mode is null)

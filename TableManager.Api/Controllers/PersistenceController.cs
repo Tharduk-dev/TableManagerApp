@@ -31,7 +31,7 @@ public class PersistenceController(
     [HttpPut(Endpoints.Persistence.ChangeMode)]
     public async Task<IActionResult> ChangeMode([FromBody] ChangePersistenceRequest request)
     {
-        if (!authService.ValidateCredentials(User.Identity?.Name,request.Password))
+        if (!await authService.ValidateCredentials(User.Identity?.Name,request.Password))
             return Forbid();
 
         if (request.Mode is null || !Enum.IsDefined(request.Mode.Value))

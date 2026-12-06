@@ -2,9 +2,12 @@ using System.Globalization;
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Diagnostics;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Options;
 using MySql.Data.MySqlClient;
 
 using TableManager.Api.Extensions;
+using TableManager.Api.Options;
 using TableManager.Api.Services;
 using TableManager.Modelo;
 using TableManager.Repositorio;
@@ -26,11 +29,35 @@ internal class Program
         builder.Services.AddJwtAuthentication(builder.Configuration);
         builder.Services.AddAuthorization();
         builder.Services.AddScoped<AuthService>();
-        builder.Services.AddScoped<ITokenService, TokenService>();
-        builder.Services.AddPersistence(builder.Configuration);
+        builder.Services.AddScoped<TokenService>();
         builder.Services.AddScoped<NobelCsvService>();
         
+        builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
+        builder.Services.AddOptions<BootsrapUserOptions>()
+            .Bind(builder.Configuration.GetSection(BootsrapUserOptions.SectionName));
+        
+        builder.Services.AddPersistence(builder.Configuration);
+        
         var app = builder.Build();
+        
+        // Creación de usuario inicial
+        await using (var scope = app.Services.CreateAsyncScope())
+        {
+            var userDao = scope.ServiceProvider.GetRequiredService<IUserDao>();
+            if (!await userDao.AnyAsync())
+            {
+                var options = scope.ServiceProvider.GetRequiredService<IOptions<BootsrapUserOptions>>().Value;
+                if (string.IsNullOrWhiteSpace(options.UserName))
+                    throw new InvalidOperationException("Sin usuario inicial");
+                if (string.IsNullOrWhiteSpace(options.Password) || options.Password.Length < 12)
+                    throw new InvalidOperationException("Contraseña no configurada o insuficiente (12 caracteres)");
+                
+                var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher<User>>();
+                var user = new User { UserName = options.UserName.Trim(), IsActive = true };
+                user.PasswordHash = hasher.HashPassword(user, options.Password);
+                await userDao.InsertAsync(user);
+            }
+        }
         
         app.UsePersistence();
 

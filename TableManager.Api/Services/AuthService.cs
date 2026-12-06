@@ -1,9 +1,21 @@
+using Microsoft.AspNetCore.Identity;
+using TableManager.Modelo;
+using TableManager.Repositorio.Interfaces;
+
 namespace TableManager.Api.Services;
 
-public class AuthService
+public class AuthService(IUserDao userDao, IPasswordHasher<User> passwordHasher)
 {
-    public bool ValidateCredentials(string? username, string password)
+    public async Task<bool> ValidateCredentials(string? username, string password)
     {
-        return username == "admin" && password == "admin";
+        if (string.IsNullOrWhiteSpace(username)) return false;
+        if (string.IsNullOrWhiteSpace(password)) return false;
+
+        var user = await userDao.GetByUserNameAsync(username);
+        if (user is null) return false;
+        if (!user.IsActive) return false;
+        
+        var result = passwordHasher.VerifyHashedPassword(user, user.PasswordHash, password);
+        return result != PasswordVerificationResult.Failed;
     }
 }

@@ -27,15 +27,16 @@ public static class PersistenceExtensions
                 "Modo de persistencia desconocido"
             )
             .ValidateOnStart();
+        services.AddSingleton<PersistenceService>();
 
         services.AddDbContext<ApplicationDbContext>(options => 
             options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString))
         );
         
-        services.AddScoped<NobelDao>();
         services.AddSingleton<NobelDisconnectedDao>(_ => new NobelDisconnectedDao(connectionString));
-        services.AddSingleton<PersistenceService>();
         
+        services.AddScoped<IUserDao, UserDao>();
+        services.AddScoped<NobelDao>();
         services.AddScoped<INobelDao>(provider =>
         {
             var persistenceService = provider.GetRequiredService<PersistenceService>();
