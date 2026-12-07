@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.VisualBasic.FileIO;
 using Microsoft.AspNetCore.Authorization;
@@ -89,7 +90,10 @@ public class NobelController(
     [HttpPost(Endpoints.Nobel.ImportCsv)]
     public async Task<IActionResult> ImportCsv(IFormFile file, [FromForm] ImportMode? mode, [FromForm] string password)
     {
-        if (!await authService.ValidateCredentialsAsync(User.Identity?.Name, password))
+        if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var currentId)) 
+            return Unauthorized();
+        
+        if (!await authService.ValidateCredentialsAsync(currentId, password))
             return Forbid();
 
         if (mode is null)

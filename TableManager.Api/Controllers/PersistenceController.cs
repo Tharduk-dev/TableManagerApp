@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
@@ -31,7 +32,10 @@ public class PersistenceController(
     [HttpPut(Endpoints.Persistence.ChangeMode)]
     public async Task<IActionResult> ChangeMode([FromBody] ChangePersistenceRequest request)
     {
-        if (!await authService.ValidateCredentialsAsync(User.Identity?.Name,request.Password))
+        if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var currentId)) 
+            return Unauthorized();
+        
+        if (!await authService.ValidateCredentialsAsync(currentId, request.Password))
             return Forbid();
 
         if (request.Mode is null || !Enum.IsDefined(request.Mode.Value))

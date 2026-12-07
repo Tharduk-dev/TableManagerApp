@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -24,7 +25,10 @@ public class UserController(IUserDao userDao, AuthService authService) : Control
     [HttpPost(Endpoints.User.Create)]
     public async Task<ActionResult<UserDto>> Create([FromBody] UserCreateRequest request)
     {
-        if (!await authService.ValidateCredentialsAsync(User.Identity?.Name, request.CurrentPassword))
+        if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var currentId)) 
+            return Unauthorized();
+        
+        if (!await authService.ValidateCredentialsAsync(currentId, request.CurrentPassword))
             return Forbid();
         
         var user = await authService.CreateUserAsync(request.UserName, request.Password);
@@ -33,18 +37,18 @@ public class UserController(IUserDao userDao, AuthService authService) : Control
         return Ok(new UserDto(user.Id, user.UserName, user.IsActive));
     }
 
-    [HttpPost(Endpoints.User.ChangeStatus)]
+    [HttpPut(Endpoints.User.ChangeStatus)]
     public async Task<IActionResult> ChangeStatus(int id, [FromBody] UserChangeStatusRequest request)
     {
-        var username = User.Identity?.Name;
-        if (!await authService.ValidateCredentialsAsync(username, request.CurrentPassword)) return Forbid();
+        if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var currentId)) 
+            return Unauthorized();
+        
+        if (!await authService.ValidateCredentialsAsync(currentId, request.CurrentPassword)) return Forbid();
 
         var user = await userDao.GetByIdAsync(id);
         if (user is null) return NotFound("Usuario no encontrado");
-
-        var currentUser = await userDao.GetByUserNameAsync(username!);
-        if (currentUser is null) return Forbid();
-        if (user.Id == currentUser.Id && request.IsActive == false)
+        
+        if (user.Id == currentId && request.IsActive == false)
             return BadRequest("No puedes desactivar tu propio usuario");
 
         user.IsActive = request.IsActive!.Value;
@@ -52,12 +56,15 @@ public class UserController(IUserDao userDao, AuthService authService) : Control
         return NoContent();
     }
 
-    [HttpPost(Endpoints.User.ChangePassword)]
+    [HttpPut(Endpoints.User.ChangePassword)]
     public async Task<IActionResult> ChangePassword([FromBody] UserChangePasswordRequest request)
     {
+        if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var currentId)) 
+            return Unauthorized();
+        
         var changed = await authService
             .ChangePasswordAsync(
-                User.Identity?.Name, 
+                currentId, 
                 request.CurrentPassword, 
                 request.NewPassword
             );

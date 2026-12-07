@@ -24,7 +24,7 @@ public class HttpUserService(HttpClient client)
         return client.PutAsJsonAsync(Endpoints.User.ChangeStatusPath(id), request);
     }
 
-    public Task<HttpResponseMessage> ChangePasswordAsync(int id, string currentPassword, string newPassword)
+    public Task<HttpResponseMessage> ChangePasswordAsync(string currentPassword, string newPassword)
     {
         var request = new UserChangePasswordRequest { CurrentPassword = currentPassword, NewPassword = newPassword };
         return client.PutAsJsonAsync(Endpoints.User.ChangePasswordPath, request);

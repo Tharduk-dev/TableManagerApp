@@ -6,17 +6,17 @@ namespace TableManager.Api.Services;
 
 public class AuthService(IUserDao userDao, IPasswordHasher<User> passwordHasher)
 {
-    public async Task<bool> ValidateCredentialsAsync(string? username, string password)
+    public async Task<User?> AuthenticateAsync(string username, string password)
     {
-        if (string.IsNullOrWhiteSpace(username)) return false;
-        if (string.IsNullOrWhiteSpace(password)) return false;
-
+        if (string.IsNullOrWhiteSpace(username)) return null;
         var user = await userDao.GetByUserNameAsync(username);
-        if (user is null) return false;
-        if (!user.IsActive) return false;
-        
-        var result = passwordHasher.VerifyHashedPassword(user, user.PasswordHash, password);
-        return result != PasswordVerificationResult.Failed;
+        return VerifyCredentials(user, password) ? user : null;
+    }
+
+    public async Task<bool> ValidateCredentialsAsync(int id, string password)
+    {
+        var user = await userDao.GetByIdAsync(id);
+        return VerifyCredentials(user, password);
     }
 
     public async Task<User?> CreateUserAsync(string username, string password)
@@ -30,16 +30,24 @@ public class AuthService(IUserDao userDao, IPasswordHasher<User> passwordHasher)
         return user;
     }
 
-    public async Task<bool> ChangePasswordAsync(string? username, string currentPassword, string newPassword)
+    public async Task<bool> ChangePasswordAsync(int id, string currentPassword, string newPassword)
     {
-        if (!await ValidateCredentialsAsync(username, currentPassword)) return false;
-
-        var user = await userDao.GetByUserNameAsync(username!);
+        var user = await userDao.GetByIdAsync(id);
         if (user is null) return false;
-        if (!user.IsActive) return false;
+        if (!VerifyCredentials(user, currentPassword)) return false;
         
         user.PasswordHash = passwordHasher.HashPassword(user, newPassword);
         await userDao.UpdateAsync(user);
         return true;
+    }
+
+    private bool VerifyCredentials(User? user, string password)
+    {
+        if (user is null) return false;
+        if (!user.IsActive) return false;
+        if (string.IsNullOrWhiteSpace(password)) return false;
+
+        var result = passwordHasher.VerifyHashedPassword(user, user.PasswordHash, password);
+        return result != PasswordVerificationResult.Failed;
     }
 }

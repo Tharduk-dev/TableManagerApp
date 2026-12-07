@@ -803,9 +803,7 @@ class Program
             return;
         }
 
-        //TODO: modificar TokenService para recibir el Id del usuario autenticado
-        var id = 0;
-        using var response = await _user.ChangePasswordAsync(id, currentPassword, newPassword);
+        using var response = await _user.ChangePasswordAsync(currentPassword, newPassword);
         await MostrarResultadoUsuario(response, "Estado actualizado correctamente");
     }
 
