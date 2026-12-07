@@ -1,4 +1,5 @@
 using System.Data;
+using System.Diagnostics;
 using MySql.Data.MySqlClient;
 using TableManager.Contracts.DTOs;
 using TableManager.Contracts.Enums;
@@ -208,7 +209,12 @@ public class NobelDisconnectedDao(string connectionString) : INobelDao
             
             var query = "SELECT * FROM nobel";
             
-            using var connection = new MySqlConnection(connectionString);
+            // Permitir que el proveedor agrupe las operaciones SQL
+            var connectionBuilder = new MySqlConnectionStringBuilder(connectionString)
+            {
+                ["Rewrite batched statements"] = true
+            };
+            using var connection = new MySqlConnection(connectionBuilder.ConnectionString);
             using var adapter = new MySqlDataAdapter(query, connection);
             
             // Generar los comandos INSERT, UPDATE y DELETE a partir de la consulta y su esquema
@@ -217,14 +223,29 @@ public class NobelDisconnectedDao(string connectionString) : INobelDao
             connection.Open();
             using var transaction = connection.BeginTransaction();
             
-            adapter.InsertCommand = builder.GetInsertCommand();
-            adapter.UpdateCommand = builder.GetUpdateCommand();
-            adapter.DeleteCommand = builder.GetDeleteCommand();
+            using var insertCommand = (MySqlCommand)builder.GetInsertCommand().Clone();
+            using var updateCommand = (MySqlCommand)builder.GetUpdateCommand().Clone();
+            using var deleteCommand = (MySqlCommand)builder.GetDeleteCommand().Clone();
+            
+            // Desvincular el generador para que no modifique los comandos
+            builder.DataAdapter = null;
+            
+            adapter.InsertCommand = insertCommand;
+            adapter.UpdateCommand = updateCommand;
+            adapter.DeleteCommand = deleteCommand;
             
             // Vincular los tres comandos a la misma transacción
             adapter.InsertCommand.Transaction = transaction;
             adapter.UpdateCommand.Transaction = transaction;
             adapter.DeleteCommand.Transaction = transaction;
+            
+            // No recuperar resultados individuales de cada operación.
+            adapter.InsertCommand.UpdatedRowSource = UpdateRowSource.None;
+            adapter.UpdateCommand.UpdatedRowSource = UpdateRowSource.None;
+            adapter.DeleteCommand.UpdatedRowSource = UpdateRowSource.None;
+            
+            // Enviar las operaciones agrupadas en lotes de 100.
+            adapter.UpdateBatchSize = 100;
 
             // Evitar que el adaptador acepte cada fila antes de confirmar la transacción
             // Así se conservan los estados pendientes si falla la actualización
@@ -232,9 +253,14 @@ public class NobelDisconnectedDao(string connectionString) : INobelDao
 
             try
             {
-                // El adaptador ejecuta los comandos según el estado de cada DataRow
-                adapter.Update(Table);
+                // Monitorizamos el rendimiento
+                var stopwatch = Stopwatch.StartNew();
+                var affectedRows = adapter.Update(Table);
+                
                 transaction.Commit();
+                
+                stopwatch.Stop();
+                Console.WriteLine($"Volcado: {affectedRows} filas en {stopwatch.Elapsed.TotalSeconds:F2} segundos");
             }
             catch 
             {
