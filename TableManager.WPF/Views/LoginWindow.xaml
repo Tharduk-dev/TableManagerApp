@@ -106,6 +106,7 @@
                     Content="Acceder"
                     Style="{StaticResource PrimaryButton}"
                     IsDefault="True"
+                    Click="LoginButton_Click"
                     Margin="0,24,0,0"/>
 
             <TextBlock x:Name="StatusTextBlock"
