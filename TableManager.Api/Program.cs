@@ -37,7 +37,12 @@ internal class Program
             .Bind(builder.Configuration.GetSection(BootstrapUserOptions.SectionName));
         
         builder.Services.AddPersistence(builder.Configuration);
-        
+
+        //Para el chat
+        builder.Services.AddHttpClient();
+        //Singleton para tener el MCPServer en conexion
+        builder.Services.AddSingleton<MCPClientService>();
+
         var app = builder.Build();
         
         // Creación de usuario inicial

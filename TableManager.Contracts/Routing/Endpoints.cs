@@ -68,4 +68,15 @@ public static class Endpoints
         public static string ChangeStatusPath(int id) => $"{BasePath}/{id}/status";
         
     }
+
+
+    public static class Chat
+    {
+        public const string BasePath = Base + "/chat";
+        public const string SendMessage = "message";
+
+        // Rutas para clientes
+        public const string SendMessagePath = BasePath + "/" + SendMessage;
+    }
+
 }

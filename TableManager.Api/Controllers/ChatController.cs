@@ -1,0 +1,27 @@
+﻿
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using TableManager.Api.Services;
+using TableManager.Contracts.DTOs;
+using TableManager.Contracts.Routing;
+
+namespace TableManager.Api.Controllers;
+
+[ApiController]
+[Authorize]
+[Route(Endpoints.Chat.BasePath)]
+public class ChatController(MCPClientService mcpClientService) : ControllerBase
+{
+    private readonly MCPClientService _mcpClientService = mcpClientService;
+
+    [HttpPost(Endpoints.Chat.SendMessage)]
+    public async Task<ActionResult<ChatResponse>> SendMessage([FromBody] ChatRequest request, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(request.Message))
+            return BadRequest("El mensaje no puede estar vacío.");
+
+        var response = await _mcpClientService.ChatAsync(request.Message,cancellationToken);
+
+        return Ok(new ChatResponse(response));
+    }
+}
