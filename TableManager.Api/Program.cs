@@ -56,13 +56,14 @@ internal class Program
         // Crear un ámbito para resolver el DAO y el hasher antes de atender peticiones.
         await using (var scope = app.Services.CreateAsyncScope())
         {
+            // Aplicar las migraciones pendientes antes de acceder a los datos
+            var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            await dbContext.Database.MigrateAsync();
+            
             var userDao = scope.ServiceProvider.GetRequiredService<IUserDao>();
             // Crear el usuario inicial únicamente cuando la tabla de usuarios está vacía
             if (!await userDao.AnyAsync())
             {
-                // Aplicar las migraciones pendientes antes de acceder a los datos
-                var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-                await dbContext.Database.MigrateAsync();
                 
                 // Leer las credenciales iniciales y detener el arranque si no cumplen los requisitos
                 var options = scope.ServiceProvider.GetRequiredService<IOptions<BootstrapUserOptions>>().Value;
