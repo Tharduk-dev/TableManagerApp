@@ -8,6 +8,7 @@
         <ResourceDictionary Source="Styles/NavigationStyles.xaml"/>
         <ResourceDictionary Source="Styles/DataGridStyles.xaml"/>
         <ResourceDictionary Source="Styles/TextStyles.xaml"/>
+        <ResourceDictionary Source="Styles/LayoutStyles.xaml"/>
     </ResourceDictionary.MergedDictionaries>
 
 </ResourceDictionary>

@@ -22,7 +22,8 @@
         </Grid.RowDefinitions>
 
         <!-- MENÚ LATERAL -->
-        <DockPanel Grid.Column="0"
+        <DockPanel x:Name="NavigationPanel"
+                   Grid.Column="0"
                    Background="{StaticResource PrimaryBrush}"
                    LastChildFill="True">
 

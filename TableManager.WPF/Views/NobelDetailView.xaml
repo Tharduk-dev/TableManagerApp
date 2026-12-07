@@ -1,0 +1,263 @@
+<UserControl x:Class="TableManager.WPF.Views.NobelDetailView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Grid>
+
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- CABECERA -->
+        <StackPanel Grid.Row="0" Margin="0,0,0,20">
+
+            <TextBlock x:Name="TitleTextBlock"
+                       Style="{StaticResource PageTitle}"/>
+
+            <TextBlock x:Name="RecordIdTextBlock"
+                       Foreground="{StaticResource TextSecondaryBrush}"
+                       Margin="0,6,0,0"/>
+
+        </StackPanel>
+
+        <!-- FORMULARIO -->
+        <ScrollViewer Grid.Row="1"
+                      VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollBarVisibility="Disabled">
+
+            <StackPanel x:Name="FormPanel" Margin="0,0,12,0">
+
+                <!-- DATOS DEL PREMIO -->
+                <Border Style="{StaticResource FormSection}">
+                    <StackPanel>
+
+                        <TextBlock Text="DATOS DEL PREMIO"
+                                   Style="{StaticResource FormSectionTitle}"/>
+
+                        <UniformGrid Columns="2">
+
+                            <StackPanel Style="{StaticResource FormField}">
+                                <TextBlock Text="Año *" Style="{StaticResource FormLabel}"/>
+                                <Grid>
+                                    <TextBox x:Name="YearTextBox" MaxLength="4"/>
+                                    <TextBlock Text="AAAA"
+                                               Tag="{Binding Text, ElementName=YearTextBox}"
+                                               Style="{StaticResource FieldPlaceholder}"/>
+                                </Grid>
+                            </StackPanel>
+
+                            <StackPanel Style="{StaticResource FormField}">
+                                <TextBlock Text="Categoría *" Style="{StaticResource FormLabel}"/>
+                                <ComboBox x:Name="CategoryComboBox"
+                                          DisplayMemberPath="Label"
+                                          SelectedValuePath="Value"/>
+                            </StackPanel>
+
+                            <StackPanel Style="{StaticResource FormField}">
+                                <TextBlock Text="Premio *" Style="{StaticResource FormLabel}"/>
+                                <TextBox x:Name="PrizeTextBox"/>
+                            </StackPanel>
+
+                            <StackPanel Style="{StaticResource FormField}">
+                                <TextBlock Text="Participación *" Style="{StaticResource FormLabel}"/>
+                                <Grid>
+                                    <TextBox x:Name="PrizeShareTextBox"/>
+                                    <TextBlock Text="Ej. 1/2"
+                                               Tag="{Binding Text, ElementName=PrizeShareTextBox}"
+                                               Style="{StaticResource FieldPlaceholder}"/>
+                                </Grid>
+                            </StackPanel>
+
+                        </UniformGrid>
+
+                        <StackPanel Style="{StaticResource FormField}">
+                            <TextBlock Text="Motivación" Style="{StaticResource FormLabel}"/>
+                            <TextBox x:Name="MotivationTextBox"
+                                     Height="100"
+                                     Padding="12"
+                                     AcceptsReturn="True"
+                                     TextWrapping="Wrap"
+                                     VerticalContentAlignment="Top"
+                                     VerticalScrollBarVisibility="Auto"/>
+                        </StackPanel>
+
+                    </StackPanel>
+                </Border>
+
+                <!-- DATOS DEL GALARDONADO -->
+                <Border Style="{StaticResource FormSection}">
+                    <StackPanel>
+
+                        <TextBlock Text="DATOS DEL GALARDONADO"
+                                   Style="{StaticResource FormSectionTitle}"/>
+
+                        <UniformGrid Columns="2">
+
+                            <StackPanel Style="{StaticResource FormField}">
+                                <TextBlock Text="Nombre completo *" Style="{StaticResource FormLabel}"/>
+                                <TextBox x:Name="FullNameTextBox"/>
+                            </StackPanel>
+
+                            <StackPanel Style="{StaticResource FormField}">
+                                <TextBlock Text="Tipo de galardonado *" Style="{StaticResource FormLabel}"/>
+                                <ComboBox x:Name="LaureateTypeComboBox"
+                                          DisplayMemberPath="Label"
+                                          SelectedValuePath="Value"/>
+                            </StackPanel>
+
+                            <StackPanel Style="{StaticResource FormField}">
+                                <TextBlock Text="ID del galardonado *" Style="{StaticResource FormLabel}"/>
+                                <TextBox x:Name="LaureateIdTextBox"/>
+                            </StackPanel>
+
+                            <StackPanel Style="{StaticResource FormField}">
+                                <TextBlock Text="Sexo" Style="{StaticResource FormLabel}"/>
+                                <ComboBox x:Name="SexComboBox"
+                                          DisplayMemberPath="Label"
+                                          SelectedValuePath="Value"/>
+                            </StackPanel>
+
+                            <StackPanel Style="{StaticResource FormField}">
+                                <TextBlock Text="Fecha de nacimiento" Style="{StaticResource FormLabel}"/>
+                                <Grid>
+                                    <TextBox x:Name="BirthDateTextBox" MaxLength="10"/>
+                                    <TextBlock Text="AAAA-MM-DD"
+                                               Tag="{Binding Text, ElementName=BirthDateTextBox}"
+                                               Style="{StaticResource FieldPlaceholder}"/>
+                                </Grid>
+                            </StackPanel>
+
+                            <StackPanel Style="{StaticResource FormField}">
+                                <TextBlock Text="Ciudad de nacimiento" Style="{StaticResource FormLabel}"/>
+                                <TextBox x:Name="BirthCityTextBox"/>
+                            </StackPanel>
+
+                            <StackPanel Style="{StaticResource FormField}">
+                                <TextBlock Text="País de nacimiento" Style="{StaticResource FormLabel}"/>
+                                <ComboBox x:Name="BirthCountryComboBox"
+                                          DisplayMemberPath="Label"
+                                          TextSearch.TextPath="Label"
+                                          IsEditable="True"
+                                          IsTextSearchEnabled="True"
+                                          MaxDropDownHeight="300"/>
+                            </StackPanel>
+
+                        </UniformGrid>
+
+                    </StackPanel>
+                </Border>
+
+                <!-- ORGANIZACIÓN -->
+                <Border Style="{StaticResource FormSection}">
+                    <StackPanel>
+
+                        <TextBlock Text="ORGANIZACIÓN"
+                                   Style="{StaticResource FormSectionTitle}"/>
+
+                        <StackPanel Style="{StaticResource FormField}">
+                            <TextBlock Text="Nombre de la organización" Style="{StaticResource FormLabel}"/>
+                            <TextBox x:Name="OrganizationNameTextBox"/>
+                        </StackPanel>
+
+                        <UniformGrid Columns="2">
+
+                            <StackPanel Style="{StaticResource FormField}">
+                                <TextBlock Text="Ciudad" Style="{StaticResource FormLabel}"/>
+                                <TextBox x:Name="OrganizationCityTextBox"/>
+                            </StackPanel>
+
+                            <StackPanel Style="{StaticResource FormField}">
+                                <TextBlock Text="País" Style="{StaticResource FormLabel}"/>
+                                <ComboBox x:Name="OrganizationCountryComboBox"
+                                          DisplayMemberPath="Label"
+                                          TextSearch.TextPath="Label"
+                                          IsEditable="True"
+                                          IsTextSearchEnabled="True"
+                                          MaxDropDownHeight="300"/>
+                            </StackPanel>
+
+                        </UniformGrid>
+
+                    </StackPanel>
+                </Border>
+
+                <!-- FALLECIMIENTO -->
+                <Border Style="{StaticResource FormSection}">
+                    <StackPanel>
+
+                        <TextBlock Text="FALLECIMIENTO"
+                                   Style="{StaticResource FormSectionTitle}"/>
+
+                        <UniformGrid Columns="2">
+
+                            <StackPanel Style="{StaticResource FormField}">
+                                <TextBlock Text="Fecha de fallecimiento" Style="{StaticResource FormLabel}"/>
+                                <Grid>
+                                    <TextBox x:Name="DeathDateTextBox" MaxLength="10"/>
+                                    <TextBlock Text="AAAA-MM-DD"
+                                               Tag="{Binding Text, ElementName=DeathDateTextBox}"
+                                               Style="{StaticResource FieldPlaceholder}"/>
+                                </Grid>
+                            </StackPanel>
+
+                            <StackPanel Style="{StaticResource FormField}">
+                                <TextBlock Text="Ciudad de fallecimiento" Style="{StaticResource FormLabel}"/>
+                                <TextBox x:Name="DeathCityTextBox"/>
+                            </StackPanel>
+
+                            <StackPanel Style="{StaticResource FormField}">
+                                <TextBlock Text="País de fallecimiento" Style="{StaticResource FormLabel}"/>
+                                <ComboBox x:Name="DeathCountryComboBox"
+                                          DisplayMemberPath="Label"
+                                          TextSearch.TextPath="Label"
+                                          IsEditable="True"
+                                          IsTextSearchEnabled="True"
+                                          MaxDropDownHeight="300"/>
+                            </StackPanel>
+
+                        </UniformGrid>
+
+                    </StackPanel>
+                </Border>
+
+            </StackPanel>
+
+        </ScrollViewer>
+
+        <!-- ACCIONES -->
+        <DockPanel Grid.Row="2" Margin="0,12,0,0">
+
+            <StackPanel DockPanel.Dock="Right"
+                        Orientation="Horizontal">
+
+                <Button x:Name="CancelButton"
+                        Content="Cancelar"
+                        Style="{StaticResource SecondaryButton}"
+                        Click="CancelButton_Click"
+                        Margin="0,0,12,0"/>
+
+                <Button x:Name="SaveButton"
+                        Content="Guardar registro"
+                        Style="{StaticResource PrimaryButton}"
+                        Click="SaveButton_Click"/>
+
+            </StackPanel>
+
+            <StackPanel VerticalAlignment="Center">
+
+                <TextBlock Text="* Campos obligatorios"
+                           Foreground="{StaticResource TextSecondaryBrush}"/>
+
+                <TextBlock x:Name="StatusTextBlock"
+                           TextWrapping="Wrap"
+                           Foreground="{StaticResource ErrorBrush}"
+                           Margin="0,4,12,0"/>
+
+            </StackPanel>
+
+        </DockPanel>
+
+    </Grid>
+</UserControl>

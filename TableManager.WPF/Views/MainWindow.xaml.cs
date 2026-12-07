@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Media;
 
+using TableManager.Modelo;
 using TableManager.Contracts.Enums;
 using TableManager.ApiClient.Services;
 
@@ -76,12 +77,40 @@ public partial class MainWindow : Window
     private async void NobelButton_Click(object sender, RoutedEventArgs e)
     {
         PageTitleTextBlock.Text = "Premios Nobel";
-        MainContent.Content = new NobelListView(_nobel);
+        var master = new NobelListView(_nobel);
+        master.DetailRequested += nobel => ShowNobelDetail(master, nobel);
+        MainContent.Content = master;
         await RefreshPersistenceModeAsync();
     }
 
     private void LogoutButton_Click(object sender, RoutedEventArgs e)
     {
         LogoutRequested?.Invoke();
+    }
+    
+    // Mostrar el detalle conservando la instancia del Master.
+    private void ShowNobelDetail(NobelListView master, NobelDto? nobel)
+    {
+        if (!ReferenceEquals(MainContent.Content, master)) return;
+
+        var detail = new NobelDetailView(_nobel, nobel);
+        detail.Finished += async refresh =>
+        {
+            if (!IsLoaded || !ReferenceEquals(MainContent.Content, detail)) return;
+
+            PageTitleTextBlock.Text = "Premios Nobel";
+            MainContent.Content = master;
+            NavigationPanel.IsEnabled = true;
+
+            if (refresh) await master.RefreshAsync();
+        };
+
+        NavigationPanel.IsEnabled = false;
+
+        PageTitleTextBlock.Text = nobel is null
+            ? "Nuevo registro"
+            : "Editar registro";
+
+        MainContent.Content = detail;
     }
 }

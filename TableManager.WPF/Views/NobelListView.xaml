@@ -24,12 +24,14 @@
                         Content="+ Nuevo"
                         Style="{StaticResource PrimaryButton}"
                         IsEnabled="False"
+                        Click="NewButton_Click"
                         Margin="0,0,8,0"/>
 
                 <Button x:Name="EditButton"
                         Content="Editar"
                         Style="{StaticResource PrimaryButton}"
                         IsEnabled="False"
+                        Click="EditButton_Click"
                         Margin="0,0,8,0"/>
 
                 <Button x:Name="DeleteButton"
@@ -108,24 +110,12 @@
 
                     <StackPanel Margin="6">
                         <TextBlock Text="Categoría" Margin="0,0,0,6"/>
-                        <ComboBox x:Name="CategoryComboBox" SelectedIndex="0" SelectedValuePath="Tag">
-                            <ComboBoxItem Content="Todas las categorías" Tag=""/>
-                            <ComboBoxItem Content="Física" Tag="Physics"/>
-                            <ComboBoxItem Content="Química" Tag="Chemistry"/>
-                            <ComboBoxItem Content="Medicina" Tag="Medicine"/>
-                            <ComboBoxItem Content="Literatura" Tag="Literature"/>
-                            <ComboBoxItem Content="Paz" Tag="Peace"/>
-                            <ComboBoxItem Content="Economía" Tag="Economics"/>
-                        </ComboBox>
+                        <ComboBox x:Name="CategoryComboBox" DisplayMemberPath="Label" SelectedValuePath="Value"/>
                     </StackPanel>
 
                     <StackPanel Margin="6">
                         <TextBlock Text="Sexo" Margin="0,0,0,6"/>
-                        <ComboBox x:Name="SexComboBox" SelectedIndex="0" SelectedValuePath="Tag">
-                            <ComboBoxItem Content="Todos" Tag=""/>
-                            <ComboBoxItem Content="Masculino" Tag="Male"/>
-                            <ComboBoxItem Content="Femenino" Tag="Female"/>
-                        </ComboBox>
+                        <ComboBox x:Name="SexComboBox" DisplayMemberPath="Label" SelectedValuePath="Value"/>
                     </StackPanel>
 
                     <StackPanel Margin="6">

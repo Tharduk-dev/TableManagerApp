@@ -17,15 +17,29 @@ namespace TableManager.WPF.Views;
 public partial class NobelListView : UserControl
 {
     private readonly HttpNobelService _nobel;
+    
     private NobelQuery _query = new();
     private PagedResult<NobelDto>? _result;
+    
     private bool _isLoading;
+
+    public event Action<NobelDto?>? DetailRequested;
 
     public NobelListView(HttpNobelService nobel)
     {
         InitializeComponent();
         _nobel = nobel;
         CountryComboBox.ItemsSource = CountryCatalog.Options;
+        CategoryComboBox.ItemsSource = NobelCatalog.Categories
+            .Prepend(new NobelCatalog.Option("Todas las categorías", ""))
+            .ToList();
+
+        SexComboBox.ItemsSource = NobelCatalog.Sexes
+            .Prepend(new NobelCatalog.Option("Todos", ""))
+            .ToList();
+
+        CategoryComboBox.SelectedIndex = 0;
+        SexComboBox.SelectedIndex = 0;
     }
 
     // Cargar la primera página al mostrar la vista
@@ -163,6 +177,12 @@ public partial class NobelListView : UserControl
 
         return LoadPageAsync(query);
     }
+    
+    // Actualizar los resultados conservando los filtros y la página.
+    public Task RefreshAsync()
+    {
+        return GoToPageAsync(_query.Page);
+    }
 
     private async void PreviousButton_Click(object sender, RoutedEventArgs e)
     {
@@ -172,6 +192,55 @@ public partial class NobelListView : UserControl
     private async void NextButton_Click(object sender, RoutedEventArgs e)
     {
         if (_result?.HasNext == true) await GoToPageAsync(_result.Page + 1);
+    }
+    
+    private void NewButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_isLoading) return;
+        DetailRequested?.Invoke(null);
+    }
+    
+    private async void EditButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_isLoading) return;
+        if (NobelDataGrid.SelectedItem is not NobelDto selected) return;
+
+        SetBusy(true);
+        StatusTextBlock.Text = string.Empty;
+
+        NobelDto? nobel = null;
+
+        try
+        {
+            nobel = await _nobel.GetByIdAsync(selected.Id);
+
+            if (nobel is null)
+                StatusTextBlock.Text = "El registro ya no existe. Actualiza el listado.";
+        }
+        catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.Unauthorized)
+        {
+            StatusTextBlock.Text = "Sesión caducada. Vuelve a iniciar sesión.";
+        }
+        catch (HttpRequestException)
+        {
+            StatusTextBlock.Text = "No se ha podido recuperar el registro.";
+        }
+        catch (TaskCanceledException)
+        {
+            StatusTextBlock.Text = "El servidor ha tardado demasiado en responder.";
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine(ex);
+            StatusTextBlock.Text = "Error inesperado al recuperar el registro.";
+        }
+        finally
+        {
+            SetBusy(false);
+        }
+
+        if (nobel is not null && IsLoaded)
+            DetailRequested?.Invoke(nobel);
     }
     
     // Eliminar el registro seleccionado previa confirmación
@@ -233,6 +302,9 @@ public partial class NobelListView : UserControl
     private void RefreshActionButtons()
     {
         var hasSelection = NobelDataGrid.SelectedItem is NobelDto;
+        
+        NewButton.IsEnabled = !_isLoading;
+        EditButton.IsEnabled = !_isLoading && hasSelection;
         DeleteButton.IsEnabled = !_isLoading && hasSelection;
     }
 

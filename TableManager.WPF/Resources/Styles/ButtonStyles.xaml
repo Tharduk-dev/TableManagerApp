@@ -32,7 +32,7 @@
             <Trigger Property="IsMouseOver" Value="True">
                 <Setter Property="Background" Value="{DynamicResource PrimaryHoverBrush}"/>
             </Trigger>
-
+            
             <Trigger Property="IsPressed" Value="True">
                 <Setter Property="Opacity" Value="0.85"/>
             </Trigger>
@@ -46,12 +46,21 @@
 
     <!-- Botón para operaciones destructivas -->
     <Style x:Key="DangerButton" TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
-
         <Setter Property="Background" Value="{DynamicResource ErrorBrush}"/>
-
         <Style.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
                 <Setter Property="Background" Value="#A93226"/>
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+    
+    <!-- Botón para acciones secundarias -->
+    <Style x:Key="SecondaryButton" TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
+        <Setter Property="Background" Value="{DynamicResource BorderBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="#E7EAF0"/>
             </Trigger>
         </Style.Triggers>
     </Style>
