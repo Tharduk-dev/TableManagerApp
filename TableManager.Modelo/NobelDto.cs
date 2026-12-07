@@ -1,13 +1,21 @@
 namespace TableManager.Modelo;
 
+/// <summary>
+/// Modelo de un registro del dataset de premios Nobel.
+/// Se utiliza tanto para persistencia como para el intercambio de datos entre la API y sus clientes
+/// </summary>
 public class NobelDto
 {
+    // Identificador interno único del registro; no debe confundirse con LaureateId
     public int Id { get; set; }
+    
     public int Year { get; set; }
     public string Category { get; set; } = string.Empty;
     public string Prize { get; set; } = string.Empty;
     public string? Motivation { get; set; }
     public string PrizeShare { get; set; } = string.Empty;
+    
+    // Identificador del galardonado en el dataset; puede aparecer en varios registros
     public int LaureateId { get; set; }
     public string LaureateType { get; set; } = string.Empty;
     public string FullName { get; set; } = string.Empty;
@@ -22,6 +30,8 @@ public class NobelDto
     public string? DeathCity { get; set; }
     public string? DeathCountry { get; set; }
 
+    // Construir la clave utilizada para detectar duplicados durante las importaciones
+    // Normalizar la categoría para que espacios y mayúsculas no generen claves diferentes
     public (int Year, string Category, int LaureateId) GetImportKey()
     {
         return (Year, Category.Replace(" ", "").Trim().ToLowerInvariant(), LaureateId);
