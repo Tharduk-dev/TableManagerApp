@@ -209,12 +209,7 @@ public class NobelDisconnectedDao(string connectionString) : INobelDao
             
             var query = "SELECT * FROM nobel";
             
-            // Permitir que el proveedor agrupe las operaciones SQL
-            var connectionBuilder = new MySqlConnectionStringBuilder(connectionString)
-            {
-                ["Rewrite batched statements"] = true
-            };
-            using var connection = new MySqlConnection(connectionBuilder.ConnectionString);
+            using var connection = new MySqlConnection(connectionString);
             using var adapter = new MySqlDataAdapter(query, connection);
             
             // Generar los comandos INSERT, UPDATE y DELETE a partir de la consulta y su esquema
