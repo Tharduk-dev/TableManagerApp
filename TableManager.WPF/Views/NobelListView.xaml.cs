@@ -39,12 +39,7 @@ public partial class NobelListView : UserControl
     private async Task LoadPageAsync(NobelQuery query)
     {
         if (_isLoading) return;
-        _isLoading = true;
-
-        FilterPanel.IsEnabled = false;
-        NobelDataGrid.IsEnabled = false;
-        PreviousButton.IsEnabled = false;
-        NextButton.IsEnabled = false;
+        SetBusy(true);
 
         StatusTextBlock.Text = string.Empty;
         TotalTextBlock.Text = "Cargando registros...";
@@ -52,6 +47,15 @@ public partial class NobelListView : UserControl
         try
         {
             var result = await _nobel.GetAllAsync(query);
+            
+            // Ajustar la página si ha desaparecido después de una modificación
+            var lastPage = Math.Max(1, result.TotalPages);
+
+            if (query.Page > lastPage)
+            {
+                query.Page = lastPage;
+                result = await _nobel.GetAllAsync(query);
+            }
 
             // Actualizar la consulta únicamente si ha tenido éxito.
             _query = query;
@@ -84,14 +88,7 @@ public partial class NobelListView : UserControl
         }
         finally
         {
-            _isLoading = false;
-
-            FilterPanel.IsEnabled = true;
-            NobelDataGrid.IsEnabled = true;
-
-            PreviousButton.IsEnabled = _result?.HasPrevious == true;
-            NextButton.IsEnabled = _result?.HasNext == true;
-
+            SetBusy(false);
             TotalTextBlock.Text = _result is null ? "Sin resultados cargados" : $"{_result.TotalCount} registros";
         }
     }
@@ -175,5 +172,87 @@ public partial class NobelListView : UserControl
     private async void NextButton_Click(object sender, RoutedEventArgs e)
     {
         if (_result?.HasNext == true) await GoToPageAsync(_result.Page + 1);
+    }
+    
+    // Eliminar el registro seleccionado previa confirmación
+    private async void DeleteButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_isLoading) return;
+        if (NobelDataGrid.SelectedItem is not NobelDto nobel) return;
+
+        var confirmation = MessageBox.Show(
+            Window.GetWindow(this)!,
+            $"¿Deseas eliminar el siguiente registro?\n\n{nobel.FullName}\n{nobel.Year} - {nobel.Category}",
+            "Confirmar eliminación",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Warning,
+            MessageBoxResult.No);
+
+        if (confirmation != MessageBoxResult.Yes) return;
+
+        SetBusy(true);
+        StatusTextBlock.Text = string.Empty;
+
+        try
+        {
+            using var response = await _nobel.DeleteAsync(nobel.Id);
+            if (!response.IsSuccessStatusCode)
+            {
+                StatusTextBlock.Text = response.StatusCode switch
+                {
+                    HttpStatusCode.Unauthorized => "Sesión caducada. Vuelve a iniciar sesión.",
+                    HttpStatusCode.NotFound => "El registro ya no existe. Actualiza el listado.",
+                    _ => $"Error al eliminar: {response.StatusCode}"
+                };
+
+                return;
+            }
+
+            NobelDataGrid.SelectedItem = null;
+        }
+        catch (HttpRequestException)
+        {
+            StatusTextBlock.Text = "Error de comunicación. Actualiza el listado.";
+            return;
+        }
+        catch (TaskCanceledException)
+        {
+            StatusTextBlock.Text = "No se ha podido confirmar la eliminación. Actualiza el listado.";
+            return;
+        }
+        finally
+        {
+            SetBusy(false);
+        }
+
+        // Recargar el listado conservando los filtros y la página
+        await GoToPageAsync(_query.Page);
+    }
+    
+    // Actualizar las acciones disponibles según la selección
+    private void RefreshActionButtons()
+    {
+        var hasSelection = NobelDataGrid.SelectedItem is NobelDto;
+        DeleteButton.IsEnabled = !_isLoading && hasSelection;
+    }
+
+    private void NobelDataGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        RefreshActionButtons();
+    }
+    
+    // Bloquear los controles mientras se ejecuta una petición
+    private void SetBusy(bool busy)
+    {
+        _isLoading = busy;
+
+        FilterPanel.IsEnabled = !busy;
+        NobelDataGrid.IsEnabled = !busy;
+        ActionPanel.IsEnabled = !busy;
+
+        PreviousButton.IsEnabled = !busy && _result?.HasPrevious == true;
+        NextButton.IsEnabled = !busy && _result?.HasNext == true;
+
+        RefreshActionButtons();
     }
 }
