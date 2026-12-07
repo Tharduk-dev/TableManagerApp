@@ -22,6 +22,7 @@ class Program
     private static HttpClient _client = null!;
     
     private static HttpAuthService _auth = null!;
+    private static HttpUserService _user = null!;
     private static HttpNobelService _nobel = null!;
     private static HttpPersistenceService _persistence = null!;
     
@@ -48,6 +49,7 @@ class Program
         
         _client = host.Services.GetRequiredService<IHttpClientFactory>().CreateClient("TableManager");
         _auth = new HttpAuthService(_client);
+        _user = new HttpUserService(_client);
         _nobel = new HttpNobelService(_client);
         _persistence = new HttpPersistenceService(_client);
         
@@ -148,6 +150,7 @@ class Program
                         "Guardar cambios pendientes",
                         "Deshacer último cambio",
                         "Importar CSV",
+                        "Gestión de usuarios",
                         "Cerrar sesión"
                     ));
             
@@ -185,6 +188,9 @@ class Program
                     break;
                 case "Importar CSV":
                     await ImportarCsv();
+                    break;
+                case "Gestión de usuarios":
+                    await MenuUsuarios();
                     break;
                 case "Cerrar sesión":
                     if (!await ConfirmarSalida()) continue;
@@ -672,7 +678,155 @@ class Program
         }
     }
     
-    
+    // USUARIOS
+
+    private static async Task MenuUsuarios()
+    {
+        while (true)
+        {
+            AnsiConsole.Clear();
+            AnsiConsole.MarkupLine("[bold cyan]Gestión de usuarios[/]");
+
+            var opcion = AnsiConsole.Prompt(
+                new SelectionPrompt<string>()
+                    .Title("[bold]Opciones[/]")
+                    .HighlightStyle(new Style(Color.Cyan))
+                    .AddChoices(
+                        "Listar usuarios",
+                        "Crear usuario",
+                        "Activar o desactivar usuario",
+                        "Cambiar mi contraseña",
+                        "Volver"
+                    )
+            );
+
+            switch (opcion)
+            {
+                case "Listar usuarios":
+                    await ListarUsuarios();
+                    break;
+                case "Crear usuario":
+                    await CrearUsuario();
+                    break;
+                case "Activar o desactivar usuario":
+                    await CambiarEstadoUsuario();
+                    break;
+                case "Cambiar mi contraseña":
+                    await CambiarPassword();
+                    break;
+                case "Volver":
+                    return;
+            }
+            
+            AnsiConsole.MarkupLine("\n[grey]Pulsa una tecla para continuar...[/]");
+            Console.ReadKey(true);
+        }
+    }
+
+    private static async Task ListarUsuarios()
+    {
+        var userList = await _user.GetAllAsync();
+        var table = new Table().Border(TableBorder.Rounded).AddColumn("ID").AddColumn("Usuario").AddColumn("Estado");
+
+        foreach (var user in userList)
+        {
+            table.AddRow(
+                user.Id.ToString(),
+                Markup.Escape(user.UserName),
+                user.IsActive ? "[green]Activo[/]" : "[red]Inactivo[/]"
+            );
+        }
+        
+        AnsiConsole.Write(table);
+    }
+
+    private static async Task CrearUsuario()
+    {
+        var username = AnsiConsole.Ask<string>("[cyan]Nombre del usuario:[/]");
+        var password = AnsiConsole.Prompt(
+            new TextPrompt<string>("[cyan]Contraseña:[/]")
+                .Secret()
+                .Validate(p => p.Length >= 12
+                               && !string.IsNullOrWhiteSpace(p)
+                                ? ValidationResult.Success()
+                                : ValidationResult.Error("Mínimo 12 caracteres"))
+        );
+
+        if (!AnsiConsole.Confirm("¿Crear usuario?")) return;
+        
+        var currentPassword = AnsiConsole.Prompt(new TextPrompt<string>("[cyan]Contraseña actual:[/]").Secret());
+        using var response = await _user.CreateAsync(username, password, currentPassword);
+        await MostrarResultadoUsuario(response, "Usuario creado correctamente");
+    }
+
+    private static async Task CambiarEstadoUsuario()
+    {
+        await ListarUsuarios();
+        
+        var id = AnsiConsole.Ask<int>("[cyan]ID del usuario:[/]");
+        var opcion = AnsiConsole.Prompt(
+            new SelectionPrompt<string>()
+                .Title("[bold]Nuevo estado[/]")
+                .AddChoices(
+                    "Activar",
+                    "Desactivar",
+                    "Cancelar"
+                )
+        );
+
+        if (opcion == "Cancelar") return;
+        
+        var isActive = opcion == "Activar";
+        if (!AnsiConsole.Confirm($"¿{opcion} el usuario {id}?", false)) return;
+        
+        var password = AnsiConsole.Prompt(new TextPrompt<string>("[grey]Contraseña actual:[/]").Secret());
+        using var response = await _user.ChangeStatusAsync(id, isActive, password);
+        await MostrarResultadoUsuario(response, "Estado actualizado correctamente");
+    }
+
+    private static async Task CambiarPassword()
+    {
+        var currentPassword = AnsiConsole.Prompt(new TextPrompt<string>("[cyan]Contraseña actual:[/]").Secret());
+        var newPassword = AnsiConsole.Prompt(
+            new TextPrompt<string>("[cyan]Contraseña:[/]")
+                .Secret()
+                .Validate(p => p.Length >= 12
+                               && !string.IsNullOrWhiteSpace(p)
+                    ? ValidationResult.Success()
+                    : ValidationResult.Error("Mínimo 12 caracteres"))
+        );
+        
+        var confirmation = AnsiConsole.Prompt(new TextPrompt<string>("[cyan]Repite la contraseña de nuevo:[/]").Secret());
+        if (newPassword != confirmation)
+        {
+            AnsiConsole.MarkupLine("[red]Las contraseñas no coinciden[/]");
+            return;
+        }
+
+        //TODO: modificar TokenService para recibir el Id del usuario autenticado
+        var id = 0;
+        using var response = await _user.ChangePasswordAsync(id, currentPassword, newPassword);
+        await MostrarResultadoUsuario(response, "Estado actualizado correctamente");
+    }
+
+    private static async Task MostrarResultadoUsuario(HttpResponseMessage response, string successMessage)
+    {
+        if (response.IsSuccessStatusCode)
+        {
+            AnsiConsole.MarkupLine($"[green]{Markup.Escape(successMessage)}[/]");
+            return;
+        }
+        
+        if (response.StatusCode == HttpStatusCode.Forbidden)
+        {
+            AnsiConsole.MarkupLine($"[red]Contraseña incorrecta o acceso denegado[/]");
+            return;
+        }
+        
+        var error = await response.Content.ReadAsStringAsync();
+        AnsiConsole.MarkupLine($"[red]Error: {response.StatusCode}[/]");
+        AnsiConsole.MarkupLine(Markup.Escape(error));
+    }
     
     // SALIDA
     

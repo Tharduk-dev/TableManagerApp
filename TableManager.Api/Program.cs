@@ -33,8 +33,8 @@ internal class Program
         builder.Services.AddScoped<NobelCsvService>();
         
         builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
-        builder.Services.AddOptions<BootsrapUserOptions>()
-            .Bind(builder.Configuration.GetSection(BootsrapUserOptions.SectionName));
+        builder.Services.AddOptions<BootstrapUserOptions>()
+            .Bind(builder.Configuration.GetSection(BootstrapUserOptions.SectionName));
         
         builder.Services.AddPersistence(builder.Configuration);
         
@@ -46,7 +46,7 @@ internal class Program
             var userDao = scope.ServiceProvider.GetRequiredService<IUserDao>();
             if (!await userDao.AnyAsync())
             {
-                var options = scope.ServiceProvider.GetRequiredService<IOptions<BootsrapUserOptions>>().Value;
+                var options = scope.ServiceProvider.GetRequiredService<IOptions<BootstrapUserOptions>>().Value;
                 if (string.IsNullOrWhiteSpace(options.UserName))
                     throw new InvalidOperationException("Sin usuario inicial");
                 if (string.IsNullOrWhiteSpace(options.Password) || options.Password.Length < 12)

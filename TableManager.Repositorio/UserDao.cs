@@ -11,6 +11,11 @@ public class UserDao(ApplicationDbContext context) : IUserDao
     {
         return await context.UserData.AnyAsync();
     }
+
+    public async Task<List<User>> GetAllAsync()
+    {
+        return await context.UserData.AsNoTracking().OrderBy(u =>  u.UserName).ToListAsync();
+    }
     
     public async Task<User?> GetByUserNameAsync(string userName)
     {
@@ -20,6 +25,17 @@ public class UserDao(ApplicationDbContext context) : IUserDao
     public async Task InsertAsync(User user)
     {
         context.UserData.Add(user);
+        await context.SaveChangesAsync();
+    }
+
+    public async Task<User?> GetByIdAsync(int id)
+    {
+        return await context.UserData.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
+    }
+
+    public async Task UpdateAsync(User user)
+    {
+        context.UserData.Update(user);
         await context.SaveChangesAsync();
     }
 }

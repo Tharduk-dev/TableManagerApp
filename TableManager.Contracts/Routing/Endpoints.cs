@@ -51,4 +51,21 @@ public static class Endpoints
         public static string UpdatePath(int id) => $"{BasePath}/{id}";
         public static string DeletePath(int id) => $"{BasePath}/{id}";
     }
+
+    public static class User
+    {
+        public const string BasePath = Base + "/user";
+        public const string GetAll = "list";
+        public const string Create = "";
+        public const string ChangeStatus = "{id:int}/status";
+        public const string ChangePassword = "password";
+        
+        //Rutas para clientes
+        public const string GetAllPath = BasePath + "/" + GetAll;
+        public const string CreatePath = BasePath;
+        public const string ChangePasswordPath = BasePath + "/" + ChangePassword;
+        
+        public static string ChangeStatusPath(int id) => $"{BasePath}/{id}/status";
+        
+    }
 }

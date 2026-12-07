@@ -1,6 +1,6 @@
 namespace TableManager.Api.Options;
 
-public class BootsrapUserOptions
+public class BootstrapUserOptions
 {
     public const string SectionName = "BootstrapUser";
     

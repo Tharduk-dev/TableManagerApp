@@ -21,7 +21,10 @@ public class TokenService(IOptions<JwtOptions> options)
         var token = new JwtSecurityToken(
             issuer: options.Value.Issuer,
             audience: options.Value.Audience,
-            claims: [ new Claim(ClaimTypes.Name, username) ],
+            claims: [ 
+                new Claim(ClaimTypes.NameIdentifier, username.ToString()),
+                new Claim(ClaimTypes.Name, username) 
+            ],
             expires: DateTime.Now.AddMinutes(30),
             signingCredentials: credentials
         );

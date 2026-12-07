@@ -13,7 +13,7 @@ public class AuthController(TokenService tokenService, AuthService authService) 
     [HttpPost()]
     public async Task<IActionResult> Authenticate([FromBody] UserCredentials credentials)
     {
-        if (!await authService.ValidateCredentials(credentials.UserName, credentials.Password))
+        if (!await authService.ValidateCredentialsAsync(credentials.UserName, credentials.Password))
             return Unauthorized("Credenciales no válidas");
         
         var token = tokenService.GenerateToken(credentials.UserName);
