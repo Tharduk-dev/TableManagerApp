@@ -1,5 +1,7 @@
 using System.Windows;
 
+using TableManager.ApiClient.Services;
+
 namespace TableManager.WPF.Views;
 
 /// <summary>
@@ -8,11 +10,13 @@ namespace TableManager.WPF.Views;
 public partial class MainWindow : Window
 {
     public event Action? LogoutRequested;
+    private readonly HttpNobelService _nobel;
     
-    public MainWindow(string username)
+    public MainWindow(string username, HttpNobelService nobel)
     {
         InitializeComponent();
 
+        _nobel = nobel;
         CurrentUserTextBlock.Text = username;
 
         ShowHome();
@@ -32,7 +36,7 @@ public partial class MainWindow : Window
     private void NobelButton_Click(object sender, RoutedEventArgs e)
     {
         PageTitleTextBlock.Text = "Premios Nobel";
-        MainContent.Content = new NobelListView();
+        MainContent.Content = new NobelListView(_nobel);
     }
 
     private void LogoutButton_Click(object sender, RoutedEventArgs e)

@@ -119,7 +119,9 @@
             <!-- Contenedor MDI -->
             <ContentControl x:Name="MainContent"
                             Grid.Row="1"
-                            Margin="24"/>
+                            Margin="24"
+                            HorizontalContentAlignment="Stretch"
+                            VerticalContentAlignment="Stretch"/>
 
             <!-- Barra de estado -->
             <Border Grid.Row="2"

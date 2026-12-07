@@ -1,18 +1,186 @@
 <UserControl x:Class="TableManager.WPF.Views.NobelListView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Loaded="NobelListView_Loaded">
 
-    <StackPanel>
+    <Grid>
 
-        <TextBlock Text="Premios Nobel"
-                   FontSize="28"
-                   FontWeight="SemiBold"
-                   Foreground="{StaticResource TextPrimaryBrush}"/>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
 
-        <TextBlock Text="Consulta y gestión de los registros."
-                   FontSize="14"
-                   Foreground="{StaticResource TextSecondaryBrush}"
-                   Margin="0,8"/>
+        <!-- CABECERA -->
+        <StackPanel Grid.Row="0" Margin="0,0,0,20">
 
-    </StackPanel>
+            <TextBlock Text="Premios Nobel"
+                       FontSize="28"
+                       FontWeight="SemiBold"
+                       Foreground="{StaticResource TextPrimaryBrush}"/>
+
+            <TextBlock Text="Consulta y gestión de los registros."
+                       FontSize="14"
+                       Foreground="{StaticResource TextSecondaryBrush}"
+                       Margin="0,6,0,0"/>
+
+        </StackPanel>
+
+        <!-- FILTROS -->
+        <Border Grid.Row="1"
+                Background="{StaticResource SurfaceBrush}"
+                BorderBrush="{StaticResource BorderBrush}"
+                BorderThickness="1"
+                CornerRadius="8"
+                Padding="16"
+                Margin="0,0,0,16">
+
+            <StackPanel x:Name="FilterPanel">
+
+                <UniformGrid Columns="3">
+
+                    <StackPanel Margin="6">
+                        <TextBlock Text="Nombre"
+                                   Margin="0,0,0,6"/>
+                        <TextBox x:Name="NameTextBox"/>
+                    </StackPanel>
+
+                    <StackPanel Margin="6">
+                        <TextBlock Text="País de nacimiento"
+                                   Margin="0,0,0,6"/>
+                        <TextBox x:Name="CountryTextBox"/>
+                    </StackPanel>
+
+                    <StackPanel Margin="6">
+                        <TextBlock Text="Año"
+                                   Margin="0,0,0,6"/>
+                        <TextBox x:Name="YearTextBox"/>
+                    </StackPanel>
+
+                    <StackPanel Margin="6">
+                        <TextBlock Text="Categoría"
+                                   Margin="0,0,0,6"/>
+                        <TextBox x:Name="CategoryTextBox"/>
+                    </StackPanel>
+
+                    <StackPanel Margin="6">
+                        <TextBlock Text="Sexo"
+                                   Margin="0,0,0,6"/>
+                        <TextBox x:Name="SexTextBox"/>
+                    </StackPanel>
+
+                    <StackPanel Margin="6">
+                        <TextBlock Text="Registros por página"
+                                   Margin="0,0,0,6"/>
+
+                        <ComboBox x:Name="PageSizeComboBox"
+                                  Height="42"
+                                  SelectedIndex="0">
+
+                            <ComboBoxItem Content="20"/>
+                            <ComboBoxItem Content="50"/>
+                            <ComboBoxItem Content="100"/>
+
+                        </ComboBox>
+                    </StackPanel>
+
+                </UniformGrid>
+
+                <StackPanel Orientation="Horizontal"
+                            HorizontalAlignment="Right"
+                            Margin="0,12,6,0">
+
+                    <Button Content="Limpiar filtros"
+                            Style="{StaticResource PrimaryButton}"
+                            Click="ClearButton_Click"
+                            Margin="0,0,8,0"/>
+
+                    <Button Content="Buscar"
+                            Style="{StaticResource PrimaryButton}"
+                            Click="SearchButton_Click"
+                            Width="110"/>
+
+                </StackPanel>
+
+            </StackPanel>
+        </Border>
+
+        <!-- TABLA MASTER -->
+        <DataGrid x:Name="NobelDataGrid"
+                  Grid.Row="2"
+                  Style="{StaticResource RecordsDataGrid}">
+
+            <DataGrid.Columns>
+
+                <DataGridTextColumn Header="ID"
+                                    Binding="{Binding Id}"
+                                    Width="60"/>
+
+                <DataGridTextColumn Header="Año"
+                                    Binding="{Binding Year}"
+                                    Width="70"/>
+
+                <DataGridTextColumn Header="Nombre"
+                                    Binding="{Binding FullName}"
+                                    Width="2*"/>
+
+                <DataGridTextColumn Header="Categoría"
+                                    Binding="{Binding Category}"
+                                    Width="*"/>
+
+                <DataGridTextColumn Header="País de nacimiento"
+                                    Binding="{Binding BirthCountry}"
+                                    Width="*"/>
+
+            </DataGrid.Columns>
+
+        </DataGrid>
+
+        <!-- PAGINACIÓN -->
+        <Grid Grid.Row="3"
+              Margin="0,16,0,0">
+
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+
+            <StackPanel VerticalAlignment="Center">
+
+                <TextBlock x:Name="TotalTextBlock"
+                           Foreground="{StaticResource TextSecondaryBrush}"/>
+
+                <TextBlock x:Name="StatusTextBlock"
+                           Foreground="{StaticResource ErrorBrush}"
+                           TextWrapping="Wrap"
+                           Margin="0,4,0,0"/>
+
+            </StackPanel>
+
+            <StackPanel Grid.Column="1"
+                        Orientation="Horizontal">
+
+                <Button x:Name="PreviousButton"
+                        Content="Anterior"
+                        Style="{StaticResource PrimaryButton}"
+                        IsEnabled="False"
+                        Click="PreviousButton_Click"/>
+
+                <TextBlock x:Name="PageTextBlock"
+                           Text="0 / 0"
+                           VerticalAlignment="Center"
+                           Margin="16,0"/>
+
+                <Button x:Name="NextButton"
+                        Content="Siguiente"
+                        Style="{StaticResource PrimaryButton}"
+                        IsEnabled="False"
+                        Click="NextButton_Click"/>
+
+            </StackPanel>
+
+        </Grid>
+
+    </Grid>
 </UserControl>

@@ -1,11 +1,172 @@
+using System.Net;
+using System.Net.Http;
+using System.Diagnostics;
+using System.Windows;
 using System.Windows.Controls;
+
+using TableManager.Modelo;
+using TableManager.Contracts.DTOs;
+using TableManager.ApiClient.Services;
 
 namespace TableManager.WPF.Views;
 
+/// <summary>
+/// Vista Master para consultar y gestionar los registros Nobel
+/// </summary>
 public partial class NobelListView : UserControl
 {
-    public NobelListView()
+    private readonly HttpNobelService _nobel;
+    private NobelQuery _query = new();
+    private PagedResult<NobelDto>? _result;
+    private bool _isLoading;
+
+    public NobelListView(HttpNobelService nobel)
     {
         InitializeComponent();
+        _nobel = nobel;
+    }
+
+    // Cargar la primera página al mostrar la vista
+    private async void NobelListView_Loaded(object sender, RoutedEventArgs e)
+    {
+        Loaded -= NobelListView_Loaded;
+        await LoadPageAsync(_query);
+    }
+
+    // Consultar una página de registros
+    private async Task LoadPageAsync(NobelQuery query)
+    {
+        if (_isLoading) return;
+        _isLoading = true;
+
+        FilterPanel.IsEnabled = false;
+        NobelDataGrid.IsEnabled = false;
+        PreviousButton.IsEnabled = false;
+        NextButton.IsEnabled = false;
+
+        StatusTextBlock.Text = string.Empty;
+        TotalTextBlock.Text = "Cargando registros...";
+
+        try
+        {
+            var result = await _nobel.GetAllAsync(query);
+
+            // Actualizar la consulta únicamente si ha tenido éxito.
+            _query = query;
+            _result = result;
+
+            // WPF genera las filas mediante Binding.
+            NobelDataGrid.ItemsSource = result.Items;
+
+            TotalTextBlock.Text = $"{result.TotalCount} registros";
+
+            PageTextBlock.Text = result.TotalCount == 0 ? "0 / 0" : $"{result.Page} / {result.TotalPages}";
+        }
+        catch (HttpRequestException e) when (e.StatusCode == HttpStatusCode.Unauthorized)
+        {
+            StatusTextBlock.Text = "Sesión caducada. Vuelve a iniciar sesión.";
+        }
+        catch (HttpRequestException)
+        {
+            StatusTextBlock.Text = "No se han podido consultar los registros.";
+        }
+        catch (TaskCanceledException)
+        {
+            StatusTextBlock.Text = "El servidor ha tardado demasiado en responder.";
+        }
+        catch (Exception e)
+        {
+            Debug.WriteLine(e);
+
+            StatusTextBlock.Text = "Error inesperado al cargar los registros.";
+        }
+        finally
+        {
+            _isLoading = false;
+
+            FilterPanel.IsEnabled = true;
+            NobelDataGrid.IsEnabled = true;
+
+            PreviousButton.IsEnabled = _result?.HasPrevious == true;
+            NextButton.IsEnabled = _result?.HasNext == true;
+
+            TotalTextBlock.Text = _result is null ? "Sin resultados cargados" : $"{_result.TotalCount} registros";
+        }
+    }
+
+    // Aplicar los filtros introducidos por el usuario
+    private async void SearchButton_Click(
+        object sender, RoutedEventArgs e)
+    {
+        StatusTextBlock.Text = string.Empty;
+
+        int? year = null;
+        var yearText = YearTextBox.Text.Trim();
+        if (!string.IsNullOrEmpty(yearText))
+        {
+            if (!int.TryParse(yearText, out var value) || value < 1901)
+            {
+                StatusTextBlock.Text = "Introduce un año válido.";
+                return;
+            }
+
+            year = value;
+        }
+
+        var pageSize = int.Parse(((ComboBoxItem)PageSizeComboBox.SelectedItem).Content.ToString()!);
+
+        var query = new NobelQuery
+        {
+            Name = NameTextBox.Text.Trim(),
+            Country = CountryTextBox.Text.Trim(),
+            Year = year,
+            Category = CategoryTextBox.Text.Trim(),
+            Sex = SexTextBox.Text.Trim(),
+            PageSize = pageSize,
+            Page = 1
+        };
+
+        await LoadPageAsync(query);
+    }
+    
+    // Recuperar la consulta inicial
+    private async void ClearButton_Click(object sender, RoutedEventArgs e)
+    {
+        NameTextBox.Clear();
+        CountryTextBox.Clear();
+        YearTextBox.Clear();
+        CategoryTextBox.Clear();
+        SexTextBox.Clear();
+
+        PageSizeComboBox.SelectedIndex = 0;
+
+        await LoadPageAsync(new NobelQuery());
+    }
+
+    // Cambiar de página conservando los filtros aplicados
+    private Task GoToPageAsync(int page)
+    {
+        var query = new NobelQuery
+        {
+            Name = _query.Name,
+            Country = _query.Country,
+            Year = _query.Year,
+            Category = _query.Category,
+            Sex = _query.Sex,
+            PageSize = _query.PageSize,
+            Page = page
+        };
+
+        return LoadPageAsync(query);
+    }
+
+    private async void PreviousButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_result?.HasPrevious == true) await GoToPageAsync(_result.Page - 1);
+    }
+
+    private async void NextButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_result?.HasNext == true) await GoToPageAsync(_result.Page + 1);
     }
 }

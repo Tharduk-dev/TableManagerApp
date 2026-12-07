@@ -94,7 +94,8 @@ public partial class App : Application
     private void ShowMainWindow(HttpAuthService auth, string username)
     {
         var previousWindow = MainWindow;
-        var window = new Views.MainWindow(username);
+        var nobel = new HttpNobelService(_client!);
+        var window = new Views.MainWindow(username, nobel);
         window.LogoutRequested += () => { auth.Logout(); ShowLogin(auth); };
 
         MainWindow = window;

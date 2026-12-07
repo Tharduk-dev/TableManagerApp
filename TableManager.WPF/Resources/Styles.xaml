@@ -104,5 +104,40 @@
             </Trigger>
         </Style.Triggers>
     </Style>
+    
+    <!-- Tabla de registros -->
+    <Style x:Key="RecordsDataGrid" TargetType="DataGrid">
+
+        <Setter Property="Background"
+                Value="{DynamicResource SurfaceBrush}"/>
+
+        <Setter Property="Foreground"
+                Value="{DynamicResource TextPrimaryBrush}"/>
+
+        <Setter Property="AlternatingRowBackground"
+                Value="{DynamicResource BackgroundBrush}"/>
+
+        <Setter Property="BorderBrush"
+                Value="{DynamicResource BorderBrush}"/>
+
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="RowHeight" Value="38"/>
+        <Setter Property="ColumnHeaderHeight" Value="42"/>
+        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="GridLinesVisibility" Value="Horizontal"/>
+        <Setter Property="HorizontalGridLinesBrush"
+                Value="{DynamicResource BorderBrush}"/>
+
+        <Setter Property="HeadersVisibility" Value="Column"/>
+        <Setter Property="SelectionMode" Value="Single"/>
+        <Setter Property="SelectionUnit" Value="FullRow"/>
+
+        <Setter Property="AutoGenerateColumns" Value="False"/>
+        <Setter Property="IsReadOnly" Value="True"/>
+        <Setter Property="CanUserAddRows" Value="False"/>
+        <Setter Property="CanUserDeleteRows" Value="False"/>
+        <Setter Property="CanUserSortColumns" Value="False"/>
+
+    </Style>
 
 </ResourceDictionary>
