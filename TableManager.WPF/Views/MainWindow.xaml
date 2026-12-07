@@ -107,6 +107,12 @@
                     <StackPanel DockPanel.Dock="Right"
                                 Orientation="Horizontal"
                                 VerticalAlignment="Center">
+                        
+                        <TextBlock Text="Modo de acceso a datos:"
+                                   FontSize="13"
+                                   VerticalAlignment="Center"
+                                   Foreground="{StaticResource TextSecondaryBrush}"
+                                   Margin="0,0,8,0"/>
 
                         <Ellipse x:Name="PersistenceModeIndicator"
                                  Width="8"

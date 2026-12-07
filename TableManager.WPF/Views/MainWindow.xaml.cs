@@ -58,7 +58,7 @@ public partial class MainWindow : Window
         {
             System.Diagnostics.Debug.WriteLine(ex);
 
-            PersistenceModeTextBlock.Text = "Modo desconocido";
+            PersistenceModeTextBlock.Text = "Desconocido";
 
             var brush = (Brush)FindResource("ErrorBrush");
 
