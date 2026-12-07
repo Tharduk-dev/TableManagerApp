@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Controls;
 
 using TableManager.Modelo;
+using TableManager.WPF.Models;
 using TableManager.Contracts.DTOs;
 using TableManager.ApiClient.Services;
 
@@ -24,6 +25,7 @@ public partial class NobelListView : UserControl
     {
         InitializeComponent();
         _nobel = nobel;
+        CountryComboBox.ItemsSource = CountryCatalog.Options;
     }
 
     // Cargar la primera página al mostrar la vista
@@ -104,11 +106,10 @@ public partial class NobelListView : UserControl
         var yearText = YearTextBox.Text.Trim();
         if (!string.IsNullOrEmpty(yearText))
         {
-            if (!int.TryParse(yearText, out var value) || value < 1901)
-            {
-                StatusTextBlock.Text = "Introduce un año válido.";
-                return;
-            }
+            if (yearText.Length != 4) StatusTextBlock.Text = "Solo se admiten 4 valores numéricos";
+            if (!yearText.All(c => c is >= '0' and <= '9')) StatusTextBlock.Text = "Solo se admiten números";
+            if (!int.TryParse(yearText, out var value)) StatusTextBlock.Text = "Solo se admiten números";
+            if (value < 1901) StatusTextBlock.Text = "El año debe ser superior a 1901";
 
             year = value;
         }
@@ -118,10 +119,10 @@ public partial class NobelListView : UserControl
         var query = new NobelQuery
         {
             Name = NameTextBox.Text.Trim(),
-            Country = CountryTextBox.Text.Trim(),
+            Country = CountryCatalog.GetSearchValue(CountryComboBox.Text),
             Year = year,
-            Category = CategoryTextBox.Text.Trim(),
-            Sex = SexTextBox.Text.Trim(),
+            Category = CategoryComboBox.SelectedValue as string,
+            Sex = SexComboBox.SelectedValue as string,
             PageSize = pageSize,
             Page = 1
         };
@@ -133,11 +134,13 @@ public partial class NobelListView : UserControl
     private async void ClearButton_Click(object sender, RoutedEventArgs e)
     {
         NameTextBox.Clear();
-        CountryTextBox.Clear();
         YearTextBox.Clear();
-        CategoryTextBox.Clear();
-        SexTextBox.Clear();
 
+        CountryComboBox.SelectedIndex = -1;
+        CountryComboBox.Text = string.Empty;
+
+        CategoryComboBox.SelectedIndex = 0;
+        SexComboBox.SelectedIndex = 0;
         PageSizeComboBox.SelectedIndex = 0;
 
         await LoadPageAsync(new NobelQuery());

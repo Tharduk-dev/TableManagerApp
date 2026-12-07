@@ -52,8 +52,7 @@
         <!-- Modificar la apariencia según el estado -->
         <Style.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
-                <Setter Property="Background"
-                        Value="{DynamicResource PrimaryHoverBrush}"/>
+                <Setter Property="Background" Value="{DynamicResource PrimaryHoverBrush}"/>
             </Trigger>
 
             <Trigger Property="IsPressed" Value="True">
@@ -93,8 +92,7 @@
 
         <Style.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
-                <Setter Property="Background"
-                        Value="{DynamicResource PrimaryHoverBrush}"/>
+                <Setter Property="Background" Value="{DynamicResource PrimaryHoverBrush}"/>
                 <Setter Property="Foreground" Value="White"/>
             </Trigger>
 
@@ -108,25 +106,17 @@
     <!-- Tabla de registros -->
     <Style x:Key="RecordsDataGrid" TargetType="DataGrid">
 
-        <Setter Property="Background"
-                Value="{DynamicResource SurfaceBrush}"/>
-
-        <Setter Property="Foreground"
-                Value="{DynamicResource TextPrimaryBrush}"/>
-
-        <Setter Property="AlternatingRowBackground"
-                Value="{DynamicResource BackgroundBrush}"/>
-
-        <Setter Property="BorderBrush"
-                Value="{DynamicResource BorderBrush}"/>
+        <Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+        <Setter Property="AlternatingRowBackground" Value="{DynamicResource BackgroundBrush}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
 
         <Setter Property="BorderThickness" Value="1"/>
         <Setter Property="RowHeight" Value="38"/>
         <Setter Property="ColumnHeaderHeight" Value="42"/>
         <Setter Property="FontSize" Value="13"/>
         <Setter Property="GridLinesVisibility" Value="Horizontal"/>
-        <Setter Property="HorizontalGridLinesBrush"
-                Value="{DynamicResource BorderBrush}"/>
+        <Setter Property="HorizontalGridLinesBrush" Value="{DynamicResource BorderBrush}"/>
 
         <Setter Property="HeadersVisibility" Value="Column"/>
         <Setter Property="SelectionMode" Value="Single"/>
@@ -138,6 +128,33 @@
         <Setter Property="CanUserDeleteRows" Value="False"/>
         <Setter Property="CanUserSortColumns" Value="False"/>
 
+    </Style>
+    
+    <!-- Desplegables -->
+    <Style TargetType="ComboBox">
+        <Setter Property="Height" Value="42"/>
+        <Setter Property="Padding" Value="10,0"/>
+        <Setter Property="FontSize" Value="14"/>
+        <Setter Property="VerticalContentAlignment" Value="Center"/>
+        <Setter Property="Background" Value="{DynamicResource BackgroundBrush}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+    </Style>
+
+    <!-- Texto de ayuda de los campos vacíos -->
+    <Style x:Key="FieldPlaceholder" TargetType="TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
+        <Setter Property="FontSize" Value="14"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="Margin" Value="12,0"/>
+        <Setter Property="IsHitTestVisible" Value="False"/>
+        <Setter Property="Visibility" Value="Collapsed"/>
+
+        <Style.Triggers>
+            <Trigger Property="Tag" Value="">
+                <Setter Property="Visibility" Value="Visible"/>
+            </Trigger>
+        </Style.Triggers>
     </Style>
 
 </ResourceDictionary>

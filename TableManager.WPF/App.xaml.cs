@@ -95,7 +95,9 @@ public partial class App : Application
     {
         var previousWindow = MainWindow;
         var nobel = new HttpNobelService(_client!);
-        var window = new Views.MainWindow(username, nobel);
+        var persistence = new HttpPersistenceService(_client!);
+        
+        var window = new Views.MainWindow(username, nobel, persistence);
         window.LogoutRequested += () => { auth.Logout(); ShowLogin(auth); };
 
         MainWindow = window;
