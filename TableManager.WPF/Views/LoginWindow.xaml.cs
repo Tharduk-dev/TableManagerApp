@@ -11,6 +11,7 @@ namespace TableManager.WPF.Views;
 public partial class LoginWindow : Window
 {
     private readonly HttpAuthService _auth;
+    public event Action<string>? LoginSucceeded;
     
     
     public LoginWindow(HttpAuthService auth)
@@ -86,5 +87,8 @@ public partial class LoginWindow : Window
             UserPasswordBox.IsEnabled = true;
             LoginButton.Content = "Acceder";
         }
+        
+        if (authenticated)
+            LoginSucceeded?.Invoke(username);
     }
 }

@@ -58,9 +58,7 @@ public partial class App : Application
             
             var auth = new HttpAuthService(_client);
             
-            // Crear y mostrar la ventana de autenticación
-            MainWindow = new LoginWindow(auth);
-            MainWindow.Show();
+            ShowLogin(auth);
         }
         catch (Exception ex)
         {
@@ -80,5 +78,27 @@ public partial class App : Application
         _host?.Dispose();
         
         base.OnExit(e);
+    }
+    
+    private void ShowLogin(HttpAuthService auth)
+    {
+        var previousWindow = MainWindow;
+        var login = new LoginWindow(auth);
+        login.LoginSucceeded += username => ShowMainWindow(auth, username);
+
+        MainWindow = login;
+        login.Show();
+        previousWindow?.Close();
+    }
+
+    private void ShowMainWindow(HttpAuthService auth, string username)
+    {
+        var previousWindow = MainWindow;
+        var window = new Views.MainWindow(username);
+        window.LogoutRequested += () => { auth.Logout(); ShowLogin(auth); };
+
+        MainWindow = window;
+        window.Show();
+        previousWindow?.Close();
     }
 }
