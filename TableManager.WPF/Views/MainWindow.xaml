@@ -150,29 +150,6 @@
                             HorizontalContentAlignment="Stretch"
                             VerticalContentAlignment="Stretch"/>
 
-            <!-- Barra de estado -->
-            <Border Grid.Row="2"
-                    Background="{StaticResource SurfaceBrush}"
-                    BorderBrush="{StaticResource BorderBrush}"
-                    BorderThickness="0,1,0,0"
-                    Padding="16,0">
-
-                <DockPanel>
-
-                    <TextBlock DockPanel.Dock="Right"
-                               Text="Proyecto RA1 · .NET"
-                               FontSize="11"
-                               Foreground="{StaticResource TextSecondaryBrush}"
-                               VerticalAlignment="Center"/>
-
-                    <TextBlock Text="Sesión iniciada"
-                               FontSize="12"
-                               Foreground="{StaticResource SuccessBrush}"
-                               VerticalAlignment="Center"/>
-
-                </DockPanel>
-            </Border>
-
         </Grid>
         
         <!-- PIE DE PÁGINA GENERAL -->

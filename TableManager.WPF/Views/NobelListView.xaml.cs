@@ -97,21 +97,25 @@ public partial class NobelListView : UserControl
     }
 
     // Aplicar los filtros introducidos por el usuario
-    private async void SearchButton_Click(
-        object sender, RoutedEventArgs e)
+    private async void SearchButton_Click(object sender, RoutedEventArgs e)
     {
         StatusTextBlock.Text = string.Empty;
+        var errorText = string.Empty;
 
         int? year = null;
         var yearText = YearTextBox.Text.Trim();
         if (!string.IsNullOrEmpty(yearText))
         {
-            if (yearText.Length != 4) StatusTextBlock.Text = "Solo se admiten 4 valores numéricos";
-            if (!yearText.All(c => c is >= '0' and <= '9')) StatusTextBlock.Text = "Solo se admiten números";
-            if (!int.TryParse(yearText, out var value)) StatusTextBlock.Text = "Solo se admiten números";
-            if (value < 1901) StatusTextBlock.Text = "El año debe ser superior a 1901";
+            if (yearText.Length != 4) errorText = "Solo se admiten 4 valores numéricos";
+            else if (!int.TryParse(yearText, out var value)) errorText = "Solo se admiten números";
+            else if (value < 1901) errorText = "El año debe ser superior a 1901";
+            else year = value;
 
-            year = value;
+            if (!string.IsNullOrEmpty(errorText))
+            {
+                StatusTextBlock.Text = errorText;
+                return;
+            }
         }
 
         var pageSize = int.Parse(((ComboBoxItem)PageSizeComboBox.SelectedItem).Content.ToString()!);

@@ -24,6 +24,9 @@ public partial class MainWindow : Window
         CurrentUserTextBlock.Text = username;
 
         ShowHome();
+        
+        // Se suscribe el programa al evento Loaded
+        Loaded += async  (_, _) => { await RefreshPersistenceModeAsync(); };
     }
     
     private void ShowHome()
