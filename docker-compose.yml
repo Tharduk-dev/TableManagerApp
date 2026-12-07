@@ -11,5 +11,37 @@ services:
       - mariadb_data:/var/lib/mysql
       - ./docker/mariadb/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
 
+    # Comprobar que MariaDB está preparada para recibir conexiones
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: tablemanager-api:latest
+    container_name: tablemanager-api
+    restart: unless-stopped
+
+    # Esperar a que MariaDB esté disponible antes de arrancar la API
+    depends_on:
+      mariadb:
+        condition: service_healthy
+
+    ports:
+      - "127.0.0.1:8080:8080"
+
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_HTTP_PORTS: 8080
+      ConnectionStrings__MariaDB: "Server=mariadb;Port=3306;Database=${MARIADB_DATABASE};User ID=${MARIADB_USER};Password=${MARIADB_PASSWORD};"
+      Jwt__Key: ${JWT_KEY}
+      BootstrapUser__UserName: ${BOOTSTRAP_USERNAME}
+      BootstrapUser__Password: ${BOOTSTRAP_PASSWORD}
+
 volumes:
   mariadb_data:
