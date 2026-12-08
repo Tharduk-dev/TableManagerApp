@@ -208,7 +208,7 @@ public sealed class MCPClientService : IAsyncDisposable
 
     //EJECUTAR HERRAMIENTA MCP
 
-    private async Task<CallToolResult> CallToolAsync(string accessToken, string toolName,IReadOnlyDictionary<string, object?>? arguments = null,
+    private async Task<CallToolResult> CallToolAsync(string accessToken, string toolName, IReadOnlyDictionary<string, object?>? arguments = null,
         CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(toolName);
@@ -221,15 +221,145 @@ public sealed class MCPClientService : IAsyncDisposable
                 $"La herramienta MCP '{toolName}' no está disponible.");
         }
 
-        var result = await client.CallToolAsync(toolName,arguments ?? new Dictionary<string, object?>(),
+        var result = await client.CallToolAsync(toolName, arguments ?? new Dictionary<string, object?>(),
             cancellationToken: cancellationToken);
 
         if (result.IsError == true)
         {
-            _logger.LogWarning("La herramienta MCP {ToolName} ha devuelto un error.",toolName);
+            _logger.LogWarning("La herramienta MCP {ToolName} ha devuelto un error.", toolName);
         }
 
         return result;
+    }
+
+    //Palabras clave para el chat
+    private async Task<string?> TryHandleQuickCommandAsync(string userMessage, string accessToken, CancellationToken cancellationToken)
+    {
+        var input = userMessage.Trim();
+
+        // Separar la palabra clave del argumento.
+        var separator = input.IndexOfAny(new[] { ' ', '\t', ':' });
+
+        var command = separator >= 0 ? input[..separator].ToLowerInvariant()
+            : input.ToLowerInvariant();
+
+        var argument = separator >= 0 ? input[(separator + 1)..].Trim()
+            : string.Empty;
+
+        switch (command)
+        {
+            case "año":
+            case "ano":
+                {
+                    if (!int.TryParse(argument, out var year) || year < 1901)
+                        return "Formato incorrecto. Escribe: año 2011";
+
+                    var items = await SearchAllNobelItemsAsync(accessToken,
+                        new Dictionary<string, object?>
+                        {
+                            ["year"] = year
+                        },
+                        cancellationToken);
+
+                    if (items.Count == 0)
+                        return $"No se encontraron premios Nobel para el año {year}.";
+
+                    var rows = items.Select(item => new[]
+                    {
+                        ReadJsonString(item, "category"),
+                        ReadJsonString(item, "fullName"),
+                        ReadJsonString(item, "birthCountry")
+                    }).ToList();
+
+                    return $"PREMIOS NOBEL DEL AÑO {year} ({items.Count} laureados)\n\n" +
+                        FormatAsciiTable(
+                            new[] { "CATEGORÍA", "LAUREADO", "PAÍS" },
+                            rows);
+                }
+
+            case "laureado":
+                {
+                    if (string.IsNullOrWhiteSpace(argument))
+                        return "Indica el nombre. Ejemplo: laureado Marie Curie";
+
+                    var items = await SearchAllNobelItemsAsync(accessToken,
+                        new Dictionary<string, object?>
+                        {
+                            ["name"] = argument
+                        },
+                        cancellationToken);
+
+                    if (items.Count == 0)
+                        return $"No se encontraron laureados con el nombre '{argument}'.";
+
+                    var rows = items.Select(item => new[]
+                    {
+                        ReadJsonString(item, "year"),
+                        ReadJsonString(item, "category"),
+                        ReadJsonString(item, "fullName"),
+                        ReadJsonString(item, "birthCountry")
+                    }).ToList();
+
+                    return $"RESULTADOS PARA '{argument}' ({items.Count} registros)\n\n" +
+                        FormatAsciiTable(new[] { "AÑO", "CATEGORÍA", "LAUREADO", "PAÍS" },rows);
+                }
+
+            default:
+                return null;
+        }
+    }
+
+    private async Task<List<JsonElement>> SearchAllNobelItemsAsync(string accessToken,Dictionary<string, object?> filters, CancellationToken cancellationToken)
+    {
+        const int pageSize = 100;
+
+        var allItems = new List<JsonElement>();
+
+        var totalPages = 1;
+
+        for (var page = 1; page <= totalPages; page++)
+        {
+            var arguments = new Dictionary<string, object?>(filters)
+            {
+                ["page"] = page,
+                ["pageSize"] = pageSize
+            };
+
+            IReadOnlyDictionary<string, object?> toolArguments = arguments;
+
+            var result = await CallToolAsync(accessToken: accessToken, toolName: "search_nobel_laureates",
+                arguments: arguments, cancellationToken: cancellationToken);
+
+            if (result.IsError == true)
+                throw new InvalidOperationException(
+                    "No se pudo realizar la búsqueda de premios Nobel.");
+
+            var toolContent = ExtractToolContent(result);
+
+            using var document = JsonDocument.Parse(toolContent);
+
+            var root = document.RootElement;
+
+            if (!root.TryGetProperty("items", out var items)
+                || items.ValueKind != JsonValueKind.Array)
+            {
+                throw new InvalidOperationException(
+                    "La herramienta MCP no ha devuelto una lista de resultados válida.");
+            }
+
+            foreach (var item in items.EnumerateArray())
+            {
+                allItems.Add(item.Clone());
+            }
+
+            if (root.TryGetProperty("totalPages", out var pages)
+                && pages.TryGetInt32(out var pageCount))
+            {
+                totalPages = Math.Max(1, pageCount);
+            }
+        }
+
+        return allItems;
     }
 
     //Extraer resultados
@@ -305,6 +435,15 @@ public sealed class MCPClientService : IAsyncDisposable
         {
             //Asegurarnos de que MCP está conectado
             await EnsureConnectedAsync(accessToken, cancellationToken);
+
+            // Comprobar si el usuario ha introducido un comando rápido
+            var quickResponse = await TryHandleQuickCommandAsync(
+                userMessage, accessToken, cancellationToken);
+
+            if (quickResponse is not null)
+            {
+                return quickResponse;
+            }
 
             var endpoint = _configuration["AI:Endpoint"] ?? "https://api.openai.com/v1/chat/completions";
 
@@ -384,7 +523,7 @@ public sealed class MCPClientService : IAsyncDisposable
                     {
                         cancellationToken.ThrowIfCancellationRequested();
 
-                        var callId = toolCall.GetProperty("id").GetString() 
+                        var callId = toolCall.GetProperty("id").GetString()
                             ?? throw new InvalidOperationException("El modelo no ha proporcionado el ID de la llamada.");
 
                         var function = toolCall.GetProperty("function");
@@ -394,7 +533,7 @@ public sealed class MCPClientService : IAsyncDisposable
 
                         var argumentsJson = function.GetProperty("arguments").GetString() ?? "{}";
 
-                        var arguments =JsonSerializer.Deserialize<Dictionary<string, object?>>(argumentsJson)
+                        var arguments = JsonSerializer.Deserialize<Dictionary<string, object?>>(argumentsJson)
                             ?? new Dictionary<string, object?>();
 
                         _logger.LogInformation("Ejecutando herramienta MCP: {ToolName}", toolName);
@@ -461,6 +600,67 @@ public sealed class MCPClientService : IAsyncDisposable
         }
     }
 
+    private static string ReadJsonString(JsonElement element, string property)
+    {
+        if (!element.TryGetProperty(property, out var value)
+            || value.ValueKind == JsonValueKind.Null)
+        {
+            return "-";
+        }
+
+        var text = value.ValueKind == JsonValueKind.String
+            ? value.GetString()
+            : value.ToString();
+
+        return string.IsNullOrWhiteSpace(text) ? "-" : text;
+    }
+
+
+    private static string FormatAsciiTable(string[] headers, List<string[]> rows)
+    {
+        var widths = headers.Select((header, index) =>
+            Math.Max(
+                header.Length,
+                rows.Max(row => row[index].Length)
+            )).ToArray();
+
+        var border = "+" +
+            string.Join("+", widths.Select(width =>
+                new string('-', width + 2))) +
+            "+";
+
+        var builder = new StringBuilder();
+
+        void AppendRow(IReadOnlyList<string> cells)
+        {
+            builder.Append("|");
+
+            for (var i = 0; i < cells.Count; i++)
+            {
+                builder.Append(" ")
+                    .Append(cells[i].PadRight(widths[i]))
+                    .Append(" |");
+            }
+
+            builder.AppendLine();
+        }
+
+        builder.AppendLine(border);
+
+        AppendRow(headers);
+
+        builder.AppendLine(border);
+
+        foreach (var row in rows)
+        {
+            AppendRow(row);
+        }
+
+        builder.AppendLine(border);
+
+        return builder.ToString();
+    }
+
 
     //LIBERAR RECURSOS
 
@@ -496,7 +696,7 @@ public sealed class MCPClientService : IAsyncDisposable
             try
             {
                 if (_disposed) return;
-                
+
                 _disposed = true;
 
                 if (_client is not null)
