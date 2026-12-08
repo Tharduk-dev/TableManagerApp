@@ -1,6 +1,7 @@
 ﻿using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using Microsoft.Extensions.Configuration;
 using Spectre.Console;
 
@@ -709,6 +710,9 @@ class Program
                 AnsiConsole.Write(new Panel(Markup.Escape(response.Message)).Header("[bold green]TableManager AI[/]")
                         .BorderColor(Color.Green).Expand());
 
+                if (response.Rows is not null)
+                    ShowChatTable(response.Rows.Value);
+
                 AnsiConsole.WriteLine();
             }
             catch (HttpRequestException ex)
@@ -733,6 +737,33 @@ class Program
         {
             AnsiConsole.MarkupLine($"[red]No se pudo eliminar el historial: " + $"{Markup.Escape(ex.Message)}[/]");
         }
+    }
+    
+    // Mostrar una tabla correctamente formateada si el LLM envía datos
+    private static void ShowChatTable(JsonElement rows)
+    {
+        var items = rows.Deserialize<List<NobelDto>>(new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        if (items is null || items.Count == 0) return;
+
+        // Solo mostramos los cinco valores más relevantes aunque podríamos mostrarlos todos
+        var table = new Table().Border(TableBorder.Rounded);
+        table.AddColumn("ID");
+        table.AddColumn("Año");
+        table.AddColumn("Galardonado");
+        table.AddColumn("Categoría");
+        table.AddColumn("País");
+
+        foreach (var item in items)
+        {
+            table.AddRow(
+                item.Id.ToString(),
+                item.Year.ToString(),
+                Markup.Escape(item.FullName),
+                Markup.Escape(item.Category),
+                Markup.Escape(item.BirthCountry ?? "-"));
+        }
+
+        AnsiConsole.Write(table);
     }
 
 

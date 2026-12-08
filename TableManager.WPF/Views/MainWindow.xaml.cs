@@ -16,9 +16,16 @@ public partial class MainWindow : Window
     private readonly HttpNobelService _nobel;
     private readonly HttpPersistenceService _persistence;
     private readonly HttpUserService _user;
+    private readonly HttpChatService _chat;
+    private AssistantView? _assistant;
     private readonly string _username;
     
-    public MainWindow(string username, HttpNobelService nobel, HttpPersistenceService persistence, HttpUserService user)
+    public MainWindow(
+        string username, 
+        HttpNobelService nobel, 
+        HttpPersistenceService persistence, 
+        HttpUserService user,
+        HttpChatService chat)
     {
         InitializeComponent();
 
@@ -26,6 +33,7 @@ public partial class MainWindow : Window
         _persistence = persistence;
         _user = user;
         _username = username;
+        _chat = chat;
         CurrentUserTextBlock.Text = username;
 
         ShowHome();
@@ -108,7 +116,8 @@ public partial class MainWindow : Window
     private async void AssistantButton_Click(object sender, RoutedEventArgs e)
     {
         PageTitleTextBlock.Text = "Asistente IA";
-        MainContent.Content = new AssistantView();
+        _assistant ??= new AssistantView(_chat);
+        MainContent.Content = _assistant;
         await RefreshPersistenceModeAsync();
     }
 

@@ -3,9 +3,12 @@ using System.Data;
 using System.Diagnostics;
 using System.Net;
 using System.Net.Http;
+using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using TableManager.ApiClient.Services;
+using TableManager.Modelo;
 
 namespace TableManager.WPF.Views;
 
@@ -13,17 +16,17 @@ namespace TableManager.WPF.Views;
 public partial class AssistantView : UserControl
 {
     // La función se proporcionará cuando exista el endpoint del asistente en la API.
-    private readonly Func<string, Task<DataTable>>? _queryAsync;
+    private readonly HttpChatService _chat;
     private readonly ObservableCollection<ChatMessage> _messages = new();
     private bool _busy;
 
-    public AssistantView(Func<string, Task<DataTable>>? queryAsync = null)
+    public AssistantView(HttpChatService chat)
     {
-        _queryAsync = queryAsync;
+        _chat = chat;
         InitializeComponent();
         MessagesControl.ItemsSource = _messages;
         AddMessage(new ChatMessage("Asistente IA", "Formula una consulta sobre los premios Nobel. Los resultados aparecerán en una tabla."));
-        StatusTextBlock.Text = _queryAsync is null ? "Pendiente de conexión con la API del asistente." : "Asistente disponible.";
+        StatusTextBlock.Text = "Asistente disponible.";
         RefreshSendButton();
     }
 
@@ -40,7 +43,7 @@ public partial class AssistantView : UserControl
     private void RefreshSendButton()
     {
         if (SendButton is null || PromptTextBox is null) return;
-        SendButton.IsEnabled = !_busy && _queryAsync is not null && !string.IsNullOrWhiteSpace(PromptTextBox.Text);
+        SendButton.IsEnabled = !_busy && !string.IsNullOrWhiteSpace(PromptTextBox.Text);
     }
 
     private void PromptTextBox_TextChanged(object sender, TextChangedEventArgs e)
@@ -63,17 +66,23 @@ public partial class AssistantView : UserControl
     private async Task SendAsync()
     {
         var prompt = PromptTextBox.Text.Trim();
-        if (_busy || _queryAsync is null || string.IsNullOrWhiteSpace(prompt)) return;
+        if (_busy || string.IsNullOrWhiteSpace(prompt)) return;
+        
         _busy = true;
         RefreshSendButton();
         PromptTextBox.IsEnabled = false;
         PromptTextBox.Clear();
+        
         AddMessage(new ChatMessage("Tú", prompt, IsUser: true));
         StatusTextBlock.Text = "Consultando...";
+        
         try
         {
-            var result = await _queryAsync(prompt);
-            AddMessage(new ChatMessage("Asistente IA", $"{result.Rows.Count} registros", result.DefaultView));
+            var response = await _chat.SendMessageAsync(prompt);
+            var table = CreateResultTable(response.Rows);
+            
+            AddMessage(new ChatMessage("Asistente IA", response.Message, table?.DefaultView));
+            
             StatusTextBlock.Text = "Consulta completada.";
         }
         catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.Unauthorized)
@@ -92,6 +101,35 @@ public partial class AssistantView : UserControl
             _busy = false;
             PromptTextBox.IsEnabled = true;
             RefreshSendButton();
+            PromptTextBox.Focus();
         }
+    }
+    
+    private static DataTable? CreateResultTable(JsonElement? rows)
+    {
+        if (rows is null) return null;
+
+        var items = rows.Value.Deserialize<List<NobelDto>>(new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        if (items is null || items.Count == 0) return null;
+
+        // Por legibilidad dejamos solo las cinco columnas principales
+        var table = new DataTable();
+        table.Columns.Add("ID", typeof(int));
+        table.Columns.Add("Año", typeof(int));
+        table.Columns.Add("Galardonado");
+        table.Columns.Add("Categoría");
+        table.Columns.Add("País");
+
+        foreach (var item in items)
+        {
+            table.Rows.Add(
+                item.Id,
+                item.Year,
+                item.FullName,
+                item.Category,
+                item.BirthCountry ?? "-");
+        }
+
+        return table;
     }
 }
