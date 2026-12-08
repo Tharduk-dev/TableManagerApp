@@ -1,9 +1,14 @@
 namespace TableManager.Contracts.Routing;
 
+/// <summary>
+/// Centraliza las rutas utilizadas por los controladores y los clientes HTTP
+/// Evita mantener por separado las mismas rutas en la API y en sus consumidores
+/// </summary>
 public static class Endpoints
 {
     private const string Base = "api";
 
+    // Rutas de autenticación y comprobación del token
     public static class Auth
     {
         public const string BasePath = Base + "/auth";
@@ -13,6 +18,7 @@ public static class Endpoints
         public const string CheckPath = BasePath + "/"  + Check;
     }
 
+    // Rutas para consultar y modificar la persistencia, guardar y deshacer cambios
     public static class Persistence
     {
         public const string BasePath = Base + "/persistence";
@@ -30,11 +36,13 @@ public static class Endpoints
         public const string UndoPath = BasePath + "/" + Undo;
     }
 
+    // Rutas CRUD, consultas paginadas y operaciones CSV
     public static class Nobel
     {
         public const string BasePath = Base + "/nobel";
         public const string GetAll = "list";
         public const string GetById = "{id:int}";
+        public const string GetLaureates = "laureates";
         public const string Create = "";
         public const string Update = "{id:int}";
         public const string Delete = "{id:int}";
@@ -43,15 +51,18 @@ public static class Endpoints
         
         // Rutas para clientes
         public const string GetAllPath = BasePath + "/" + GetAll;
+        public const string GetLaureatePath = BasePath + "/" + GetLaureates;
         public const string CreatePath = BasePath;
         public const string ValidateCsvPath = BasePath + "/" + ValidateCsv;
         public const string ImportCsvPath = BasePath + "/" + ImportCsv;
         
+        // Construir las rutas concretas sustituyendo el ID del registro
         public static string GetByIdPath(int id) => $"{BasePath}/{id}";
         public static string UpdatePath(int id) => $"{BasePath}/{id}";
         public static string DeletePath(int id) => $"{BasePath}/{id}";
     }
 
+    // Rutas de gestión de usuarios
     public static class User
     {
         public const string BasePath = Base + "/user";
@@ -65,6 +76,7 @@ public static class Endpoints
         public const string CreatePath = BasePath;
         public const string ChangePasswordPath = BasePath + "/" + ChangePassword;
         
+        // Construir la ruta para modificar el estado de una cuenta concreta
         public static string ChangeStatusPath(int id) => $"{BasePath}/{id}/status";
         
     }

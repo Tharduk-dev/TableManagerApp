@@ -1,0 +1,91 @@
+<UserControl x:Class="TableManager.WPF.Views.ConfigurationView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Loaded="ConfigurationView_Loaded">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <StackPanel Margin="0,0,0,20">
+            <TextBlock Text="Configuración" Style="{StaticResource PageTitle}"/>
+            <TextBlock Text="Gestiona el acceso a datos y la importación del dataset."
+                       Foreground="{StaticResource TextSecondaryBrush}" Margin="0,6,0,0" TextWrapping="Wrap"/>
+        </StackPanel>
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel x:Name="ActionPanel" Margin="0,0,12,0">
+                <!-- MODO DE PERSISTENCIA -->
+                <Border Style="{StaticResource FormSection}">
+                    <StackPanel>
+                        <TextBlock Text="MODO DE ACCESO A DATOS" Style="{StaticResource FormSectionTitle}"/>
+                        <TextBlock x:Name="ActiveModeTextBlock" Text="Consultando..." Margin="6,0,0,6" FontWeight="SemiBold"/>
+                        <TextBlock Text="Conectado: MariaDB mediante Entity Framework. Desconectado: DataSet en memoria."
+                                   Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="6,0,6,8"/>
+                        <UniformGrid Columns="2">
+                            <StackPanel Style="{StaticResource FormField}">
+                                <TextBlock Text="Modo solicitado" Style="{StaticResource FormLabel}"/>
+                                <ComboBox x:Name="ModeComboBox" SelectedValuePath="Tag">
+                                    <ComboBoxItem Content="Conectado (MariaDB)" Tag="Connected"/>
+                                    <ComboBoxItem Content="Desconectado (DataSet)" Tag="Disconnected"/>
+                                </ComboBox>
+                            </StackPanel>
+                            <StackPanel Style="{StaticResource FormField}">
+                                <TextBlock Text="Contraseña actual" Style="{StaticResource FormLabel}"/>
+                                <PasswordBox x:Name="ModePasswordBox"/>
+                            </StackPanel>
+                        </UniformGrid>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="6,10,6,0">
+                            <Button Content="Actualizar estado" Style="{StaticResource SecondaryButton}" Click="RefreshButton_Click" Margin="0,0,8,0"/>
+                            <Button x:Name="ChangeModeButton" Content="Cambiar modo" Style="{StaticResource PrimaryButton}" IsEnabled="False" Click="ChangeModeButton_Click"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+                <!-- CAMBIOS PENDIENTES -->
+                <Border Style="{StaticResource FormSection}">
+                    <StackPanel>
+                        <TextBlock Text="CAMBIOS PENDIENTES" Style="{StaticResource FormSectionTitle}"/>
+                        <TextBlock x:Name="ChangesTextBlock" Text="Consultando..." Margin="6,0,6,6" TextWrapping="Wrap"/>
+                        <TextBlock Text="Al pasar a conectado, el servidor guarda automáticamente los cambios del DataSet."
+                                   Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="6,0,6,0"/>
+                        <WrapPanel HorizontalAlignment="Right" Margin="6,12,6,0">
+                            <Button x:Name="UndoButton" Content="Deshacer última operación" Style="{StaticResource SecondaryButton}" IsEnabled="False" Click="UndoButton_Click" Margin="0,0,8,0"/>
+                            <Button x:Name="SaveButton" Content="Guardar en MariaDB" Style="{StaticResource PrimaryButton}" IsEnabled="False" Click="SaveButton_Click"/>
+                        </WrapPanel>
+                    </StackPanel>
+                </Border>
+                <!-- IMPORTACIÓN CSV -->
+                <Border Style="{StaticResource FormSection}">
+                    <StackPanel>
+                        <TextBlock Text="IMPORTACIÓN DEL DATASET CSV" Style="{StaticResource FormSectionTitle}"/>
+                        <TextBlock Text="El fichero se importará al modo de acceso activo. Selecciónalo y valídalo antes de importar."
+                                   Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="6,0,6,8"/>
+                        <DockPanel Margin="6">
+                            <Button DockPanel.Dock="Right" Content="Examinar..." Style="{StaticResource SecondaryButton}" Click="BrowseButton_Click" Margin="8,0,0,0"/>
+                            <TextBox x:Name="FileTextBox" IsReadOnly="True" Text="Ningún fichero seleccionado"/>
+                        </DockPanel>
+                        <DockPanel Margin="6">
+                            <Button x:Name="ValidateButton" DockPanel.Dock="Right" Content="Validar CSV" Style="{StaticResource SecondaryButton}" IsEnabled="False" Click="ValidateButton_Click" Margin="8,0,0,0"/>
+                            <TextBlock x:Name="CsvTextBlock" Text="Pendiente de validación" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                        </DockPanel>
+                        <UniformGrid Columns="2">
+                            <StackPanel Style="{StaticResource FormField}">
+                                <TextBlock Text="Tipo de importación" Style="{StaticResource FormLabel}"/>
+                                <ComboBox x:Name="ImportModeComboBox" SelectedValuePath="Tag" SelectedIndex="0">
+                                    <ComboBoxItem Content="Incremental (añadir)" Tag="Incremental"/>
+                                    <ComboBoxItem Content="Sustitutiva (reemplazar)" Tag="Replace"/>
+                                </ComboBox>
+                            </StackPanel>
+                            <StackPanel Style="{StaticResource FormField}">
+                                <TextBlock Text="Contraseña actual" Style="{StaticResource FormLabel}"/>
+                                <PasswordBox x:Name="ImportPasswordBox"/>
+                            </StackPanel>
+                        </UniformGrid>
+                        <Button x:Name="ImportButton" Content="Importar CSV" Style="{StaticResource PrimaryButton}" IsEnabled="False" Click="ImportButton_Click" HorizontalAlignment="Right" Margin="6,12,6,0"/>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+        <TextBlock Grid.Row="2" x:Name="StatusTextBlock" TextWrapping="Wrap" Margin="0,8,0,0" Foreground="{StaticResource TextSecondaryBrush}"/>
+    </Grid>
+</UserControl>

@@ -1,0 +1,61 @@
+<UserControl x:Class="TableManager.WPF.Views.AssistantView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <StackPanel Margin="0,0,0,20">
+            <TextBlock Text="Asistente IA" Style="{StaticResource PageTitle}"/>
+            <TextBlock Text="Consulta los premios Nobel en lenguaje natural."
+                       Foreground="{StaticResource TextSecondaryBrush}" Margin="0,6,0,0"/>
+        </StackPanel>
+        <!-- CONVERSACIÓN: cada resultado del asistente tiene su propia tabla -->
+        <Border Grid.Row="1" Style="{StaticResource FormSection}" Margin="0,0,0,12">
+            <ScrollViewer x:Name="ChatScrollViewer" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <ItemsControl x:Name="MessagesControl">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border x:Name="MessageBorder" Background="{StaticResource BackgroundBrush}" CornerRadius="8" Padding="12" Margin="0,0,0,12">
+                                <StackPanel>
+                                    <TextBlock x:Name="SenderTextBlock" Text="{Binding Sender}" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}"/>
+                                    <TextBlock x:Name="MessageTextBlock" Text="{Binding Text}" TextWrapping="Wrap" Margin="0,6,0,0" Foreground="{StaticResource TextPrimaryBrush}"/>
+                                    <DataGrid x:Name="ResultGrid" ItemsSource="{Binding Result}"
+                                              Style="{StaticResource RecordsDataGrid}" AutoGenerateColumns="True"
+                                              MaxHeight="300" Margin="0,10,0,0"
+                                              HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"/>
+                                </StackPanel>
+                            </Border>
+                            <DataTemplate.Triggers>
+                                <DataTrigger Binding="{Binding Result}" Value="{x:Null}">
+                                    <Setter TargetName="ResultGrid" Property="Visibility" Value="Collapsed"/>
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding IsUser}" Value="True">
+                                    <Setter TargetName="MessageBorder" Property="Background" Value="{StaticResource PrimaryBrush}"/>
+                                    <Setter TargetName="MessageBorder" Property="Margin" Value="40,0,0,12"/>
+                                    <Setter TargetName="SenderTextBlock" Property="Foreground" Value="White"/>
+                                    <Setter TargetName="MessageTextBlock" Property="Foreground" Value="White"/>
+                                </DataTrigger>
+                            </DataTemplate.Triggers>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </Border>
+        <!-- ENTRADA DE LA CONSULTA -->
+        <StackPanel Grid.Row="2">
+            <DockPanel>
+                <Button x:Name="SendButton" DockPanel.Dock="Right" Content="Enviar"
+                        Style="{StaticResource PrimaryButton}" Click="SendButton_Click" IsEnabled="False" Margin="12,0,0,0"/>
+                <Grid>
+                    <TextBox x:Name="PromptTextBox" TextChanged="PromptTextBox_TextChanged" KeyDown="PromptTextBox_KeyDown"/>
+                    <TextBlock Text="Ej. ¿Qué mujeres han ganado el Nobel de Física?"
+                               Tag="{Binding Text, ElementName=PromptTextBox}" Style="{StaticResource FieldPlaceholder}"/>
+                </Grid>
+            </DockPanel>
+            <TextBlock x:Name="StatusTextBlock" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,8,0,0" TextWrapping="Wrap"/>
+        </StackPanel>
+    </Grid>
+</UserControl>

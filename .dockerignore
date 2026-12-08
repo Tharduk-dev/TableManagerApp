@@ -1,0 +1,29 @@
+# Compilaciones locales
+**/bin/
+**/obj/
+
+# Repositorio y entorno de desarrollo
+.git/
+.idea/
+.vs/
+**/.DS_Store
+
+# Variables de entorno
+.env
+.env.*
+
+# Configuraciones locales y secretos
+**/appsettings.Development.json
+**/appsettings.Local.json
+**/appsettings.Production.json
+**/appsettings.Staging.json
+**/secrets.json
+**/*.pfx
+**/*.p12
+**/*.key
+**/*.pem
+
+# Clientes que no forman parte del backend
+TableManager.WPF/
+TableManager.Consola/
+TableManager.ApiClient/
