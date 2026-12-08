@@ -5,6 +5,7 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using TableManager.Contracts.DTOs;
 
 namespace TableManager.Api.Services;
 
@@ -233,17 +234,21 @@ public sealed class MCPClientService : IAsyncDisposable
     }
 
     //Palabras clave para el chat
-    private async Task<string?> TryHandleQuickCommandAsync(string userMessage, string accessToken, CancellationToken cancellationToken)
+    private async Task<ChatResponse?> TryHandleQuickCommandAsync(
+    string userMessage,
+    string accessToken,
+    CancellationToken cancellationToken)
     {
         var input = userMessage.Trim();
 
-        // Separar la palabra clave del argumento.
         var separator = input.IndexOfAny(new[] { ' ', '\t', ':' });
 
-        var command = separator >= 0 ? input[..separator].ToLowerInvariant()
+        var command = separator >= 0
+            ? input[..separator].ToLowerInvariant()
             : input.ToLowerInvariant();
 
-        var argument = separator >= 0 ? input[(separator + 1)..].Trim()
+        var argument = separator >= 0
+            ? input[(separator + 1)..].Trim()
             : string.Empty;
 
         switch (command)
@@ -252,56 +257,37 @@ public sealed class MCPClientService : IAsyncDisposable
             case "ano":
                 {
                     if (!int.TryParse(argument, out var year) || year < 1901)
-                        return "Formato incorrecto. Escribe: año 2011";
+                        return new ChatResponse("Formato incorrecto. Escribe: año 2011");
 
-                    var items = await SearchAllNobelItemsAsync(accessToken,
-                        new Dictionary<string, object?>
-                        {
-                            ["year"] = year
-                        },
+                    var items = await SearchAllNobelItemsAsync(
+                        accessToken,
+                        new Dictionary<string, object?> { ["year"] = year },
                         cancellationToken);
 
                     if (items.Count == 0)
-                        return $"No se encontraron premios Nobel para el año {year}.";
+                        return new ChatResponse($"No se encontraron premios Nobel para el año {year}.");
 
-                    var rows = items.Select(item => new[]
-                    {
-                        ReadJsonString(item, "category"),
-                        ReadJsonString(item, "fullName"),
-                        ReadJsonString(item, "birthCountry")
-                    }).ToList();
-
-                    return $"PREMIOS NOBEL DEL AÑO {year} ({items.Count} laureados)\n\n" +
-                        FormatAsciiTable(
-                            new[] { "CATEGORÍA", "LAUREADO", "PAÍS" },
-                            rows);
+                    return new ChatResponse(
+                        $"Premios Nobel del año {year} ({items.Count} registros).",
+                        JsonSerializer.SerializeToElement(items));
                 }
 
             case "laureado":
                 {
                     if (string.IsNullOrWhiteSpace(argument))
-                        return "Indica el nombre. Ejemplo: laureado Marie Curie";
+                        return new ChatResponse("Indica el nombre. Ejemplo: laureado Marie Curie");
 
-                    var items = await SearchAllNobelItemsAsync(accessToken,
-                        new Dictionary<string, object?>
-                        {
-                            ["name"] = argument
-                        },
+                    var items = await SearchAllNobelItemsAsync(
+                        accessToken,
+                        new Dictionary<string, object?> { ["name"] = argument },
                         cancellationToken);
 
                     if (items.Count == 0)
-                        return $"No se encontraron laureados con el nombre '{argument}'.";
+                        return new ChatResponse($"No se encontraron laureados con el nombre '{argument}'.");
 
-                    var rows = items.Select(item => new[]
-                    {
-                        ReadJsonString(item, "year"),
-                        ReadJsonString(item, "category"),
-                        ReadJsonString(item, "fullName"),
-                        ReadJsonString(item, "birthCountry")
-                    }).ToList();
-
-                    return $"RESULTADOS PARA '{argument}' ({items.Count} registros)\n\n" +
-                        FormatAsciiTable(new[] { "AÑO", "CATEGORÍA", "LAUREADO", "PAÍS" },rows);
+                    return new ChatResponse(
+                        $"Resultados para '{argument}' ({items.Count} registros).",
+                        JsonSerializer.SerializeToElement(items));
                 }
 
             default:
@@ -420,7 +406,7 @@ public sealed class MCPClientService : IAsyncDisposable
     //COMUNICACIÓN CON EL MODELO DE IA
 
 
-    public async Task<string> ChatAsync(string userMessage, string accessToken, CancellationToken cancellationToken = default)
+    public async Task<ChatResponse> ChatAsync(string userMessage, string accessToken, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(userMessage);
         ArgumentException.ThrowIfNullOrWhiteSpace(accessToken);
@@ -563,7 +549,7 @@ public sealed class MCPClientService : IAsyncDisposable
                     //Guardar también la respuesta del asistente
                     _conversationHistory.Add(JsonNode.Parse(message.GetRawText())!);
 
-                    return finalMessage;
+                    return new ChatResponse(finalMessage);
                 }
 
                 throw new InvalidOperationException("El modelo no ha devuelto una respuesta textual.");
@@ -600,68 +586,7 @@ public sealed class MCPClientService : IAsyncDisposable
         }
     }
 
-    private static string ReadJsonString(JsonElement element, string property)
-    {
-        if (!element.TryGetProperty(property, out var value)
-            || value.ValueKind == JsonValueKind.Null)
-        {
-            return "-";
-        }
-
-        var text = value.ValueKind == JsonValueKind.String
-            ? value.GetString()
-            : value.ToString();
-
-        return string.IsNullOrWhiteSpace(text) ? "-" : text;
-    }
-
-
-    private static string FormatAsciiTable(string[] headers, List<string[]> rows)
-    {
-        var widths = headers.Select((header, index) =>
-            Math.Max(
-                header.Length,
-                rows.Max(row => row[index].Length)
-            )).ToArray();
-
-        var border = "+" +
-            string.Join("+", widths.Select(width =>
-                new string('-', width + 2))) +
-            "+";
-
-        var builder = new StringBuilder();
-
-        void AppendRow(IReadOnlyList<string> cells)
-        {
-            builder.Append("|");
-
-            for (var i = 0; i < cells.Count; i++)
-            {
-                builder.Append(" ")
-                    .Append(cells[i].PadRight(widths[i]))
-                    .Append(" |");
-            }
-
-            builder.AppendLine();
-        }
-
-        builder.AppendLine(border);
-
-        AppendRow(headers);
-
-        builder.AppendLine(border);
-
-        foreach (var row in rows)
-        {
-            AppendRow(row);
-        }
-
-        builder.AppendLine(border);
-
-        return builder.ToString();
-    }
-
-
+    
     //LIBERAR RECURSOS
 
     //limpiar conversación

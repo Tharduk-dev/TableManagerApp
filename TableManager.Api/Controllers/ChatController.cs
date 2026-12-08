@@ -29,7 +29,7 @@ public class ChatController(MCPClientService mcpClientService) : ControllerBase
 
         var response = await _mcpClientService.ChatAsync(request.Message, authorization.Parameter, cancellationToken);
 
-        return Ok(new ChatResponse(response));
+        return Ok(response);
     }
 
     //Limpiar conversación
