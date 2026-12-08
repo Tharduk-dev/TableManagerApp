@@ -26,4 +26,3 @@
 # Clientes que no forman parte del backend
 TableManager.WPF/
 TableManager.Consola/
-TableManager.ApiClient/
