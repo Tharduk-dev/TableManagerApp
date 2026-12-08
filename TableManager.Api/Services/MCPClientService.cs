@@ -232,6 +232,38 @@ public sealed class MCPClientService : IAsyncDisposable
         return result;
     }
 
+    //Extraer resultados
+    private static string ExtractToolContent(CallToolResult result)
+    {
+        var serializedResult = JsonSerializer.Serialize(result);
+
+        using var document = JsonDocument.Parse(serializedResult);
+
+        if (!document.RootElement.TryGetProperty("content", out var content)
+            || content.ValueKind != JsonValueKind.Array)
+        {
+            return serializedResult;
+        }
+
+        var texts = new List<string>();
+
+        foreach (var block in content.EnumerateArray())
+        {
+            if (block.TryGetProperty("text", out var text)
+                && text.ValueKind == JsonValueKind.String)
+            {
+                var value = text.GetString();
+
+                if (!string.IsNullOrWhiteSpace(value))
+                    texts.Add(value);
+            }
+        }
+
+        return texts.Count > 0
+            ? string.Join(Environment.NewLine, texts)
+            : serializedResult;
+    }
+
     //CONVERTIR HERRAMIENTAS MCP A FORMATO OPENAI
 
     private JsonArray BuildLlmTools()
@@ -375,7 +407,7 @@ public sealed class MCPClientService : IAsyncDisposable
                         {
                             ["role"] = "tool",
                             ["tool_call_id"] = callId,
-                            ["content"] = JsonSerializer.Serialize(result)
+                            ["content"] = ExtractToolContent(result)
                         });
                     }
 
