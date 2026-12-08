@@ -15,6 +15,7 @@ public sealed class MCPClientService : IAsyncDisposable
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly ILogger<MCPClientService> _logger;
     private readonly ILoggerFactory _loggerFactory;
+    private readonly LocalLlmService _localLlmService;
 
     //Viene a ser como Lock pero en este caso solo en este servicio
     private readonly SemaphoreSlim _connectionLock = new(1, 1);
@@ -65,13 +66,15 @@ public sealed class MCPClientService : IAsyncDisposable
         IHostEnvironment hostEnvironment,
         IHttpClientFactory httpClientFactory,
         ILogger<MCPClientService> logger,
-        ILoggerFactory loggerFactory)
+        ILoggerFactory loggerFactory,
+        LocalLlmService localLlmService)
     {
         _configuration = configuration;
         _hostEnvironment = hostEnvironment;
         _httpClientFactory = httpClientFactory;
         _logger = logger;
         _loggerFactory = loggerFactory;
+        _localLlmService = localLlmService;
     }
 
     //CONEXIÓN CON MCP SERVER
@@ -208,7 +211,7 @@ public sealed class MCPClientService : IAsyncDisposable
 
     //EJECUTAR HERRAMIENTA MCP
 
-    private async Task<CallToolResult> CallToolAsync(string accessToken, string toolName,IReadOnlyDictionary<string, object?>? arguments = null,
+    private async Task<CallToolResult> CallToolAsync(string accessToken, string toolName, IReadOnlyDictionary<string, object?>? arguments = null,
         CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(toolName);
@@ -221,15 +224,47 @@ public sealed class MCPClientService : IAsyncDisposable
                 $"La herramienta MCP '{toolName}' no está disponible.");
         }
 
-        var result = await client.CallToolAsync(toolName,arguments ?? new Dictionary<string, object?>(),
+        var result = await client.CallToolAsync(toolName, arguments ?? new Dictionary<string, object?>(),
             cancellationToken: cancellationToken);
 
         if (result.IsError == true)
         {
-            _logger.LogWarning("La herramienta MCP {ToolName} ha devuelto un error.",toolName);
+            _logger.LogWarning("La herramienta MCP {ToolName} ha devuelto un error.", toolName);
         }
 
         return result;
+    }
+
+    //Extraer datos
+    private static string ExtractToolContent(CallToolResult result)
+    {
+        var serializedResult = JsonSerializer.Serialize(result);
+
+        using var document = JsonDocument.Parse(serializedResult);
+
+        if (!document.RootElement.TryGetProperty("content", out var content)
+            || content.ValueKind != JsonValueKind.Array)
+        {
+            return serializedResult;
+        }
+
+        var texts = new List<string>();
+
+        foreach (var block in content.EnumerateArray())
+        {
+            if (block.TryGetProperty("text", out var text)
+                && text.ValueKind == JsonValueKind.String)
+            {
+                var value = text.GetString();
+
+                if (!string.IsNullOrWhiteSpace(value))
+                    texts.Add(value);
+            }
+        }
+
+        return texts.Count > 0
+            ? string.Join(Environment.NewLine, texts)
+            : serializedResult;
     }
 
     //CONVERTIR HERRAMIENTAS MCP A FORMATO OPENAI
@@ -258,47 +293,191 @@ public sealed class MCPClientService : IAsyncDisposable
     //COMUNICACIÓN CON EL MODELO DE IA
 
 
-    public async Task<string> ChatAsync(string userMessage, string accessToken, CancellationToken cancellationToken = default)
+    private async Task<string> ChatLocalAsync(
+        string userMessage,
+        string accessToken,
+        CancellationToken cancellationToken)
+    {
+        var llmTools = BuildLlmTools();
+
+        var prompt = $$"""
+        Eres el asistente de TableManager. Responde siempre en español.
+
+        Pregunta del usuario:
+        {{userMessage}}
+
+        Herramientas MCP disponibles:
+        {{llmTools.ToJsonString()}}
+
+        Si la pregunta requiere consultar datos de TableManager,
+        debes elegir una herramienta MCP.
+
+        Devuelve exclusivamente JSON válido.
+
+        Para ejecutar una herramienta:
+        {
+          "type": "tool_call",
+          "name": "nombre_herramienta",
+          "arguments": {}
+        }
+
+        Si no necesitas consultar datos:
+        {
+          "type": "final",
+          "content": "Respuesta en español"
+        }
+
+        No inventes nombres de herramientas ni argumentos.
+        """;
+
+        var modelResponse = await _localLlmService.GenerateAsync(
+            prompt,
+            cancellationToken);
+
+        _logger.LogInformation(
+            "Respuesta de selección del modelo local: {Response}",
+            modelResponse);
+
+        var start = modelResponse.IndexOf('{');
+        var end = modelResponse.LastIndexOf('}');
+
+        if (start < 0 || end <= start)
+            throw new InvalidOperationException(
+                $"Respuesta JSON no válida: {modelResponse}");
+
+        using var document = JsonDocument.Parse(
+            modelResponse.Substring(start, end - start + 1));
+
+        var root = document.RootElement;
+        var type = root.GetProperty("type").GetString();
+
+        if (type == "final")
+        {
+            return root.GetProperty("content").GetString()
+                ?? string.Empty;
+        }
+
+        if (type != "tool_call")
+            throw new InvalidOperationException(
+                $"Tipo de respuesta desconocido: {type}");
+
+        var toolName = root.GetProperty("name").GetString()
+            ?? throw new InvalidOperationException(
+                "El modelo no ha indicado la herramienta.");
+
+        var arguments = JsonSerializer.Deserialize<Dictionary<string, object?>>(
+            root.GetProperty("arguments").GetRawText())
+            ?? new Dictionary<string, object?>();
+
+        _logger.LogInformation(
+            "Ejecutando herramienta MCP local: {ToolName}",
+            toolName);
+
+        var result = await CallToolAsync(
+            accessToken,
+            toolName,
+            arguments,
+            cancellationToken);
+
+        if (result.IsError == true)
+            throw new InvalidOperationException(
+                $"La herramienta MCP {toolName} ha devuelto un error.");
+
+        var resultJson = JsonSerializer.Serialize(result);
+
+        _logger.LogInformation(
+            "Resultado MCP recibido. Preparando respuesta final.");
+
+        var finalPrompt = $$"""
+        Responde en español a la pregunta del usuario utilizando
+        exclusivamente el resultado MCP que aparece a continuación.
+
+        No solicites más herramientas.
+        No inventes información.
+        Si el resultado no contiene datos suficientes, indícalo.
+
+        Pregunta:
+        {{userMessage}}
+
+        Resultado MCP:
+        {{resultJson}}
+
+        Redacta una respuesta clara y concisa.
+        """;
+
+        var finalResponse = await _localLlmService.GenerateAsync(
+            finalPrompt,
+            cancellationToken);
+
+        _conversationHistory.Add(new JsonObject
+        {
+            ["role"] = "assistant",
+            ["content"] = finalResponse
+        });
+
+        return finalResponse;
+    }
+
+
+    //EXTERNO IA
+
+    public async Task<string> ChatAsync(
+        string userMessage,
+        string accessToken,
+        CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(userMessage);
         ArgumentException.ThrowIfNullOrWhiteSpace(accessToken);
 
-        //Evitar que dos mensajes modifiquen simultáneamente el historial
         await _chatLock.WaitAsync(cancellationToken);
 
-        //Guardar el tamaño inicial por si falla la petición
         var initialHistoryCount = _conversationHistory.Count;
 
         try
         {
-            //Asegurarnos de que MCP está conectado
             await EnsureConnectedAsync(accessToken, cancellationToken);
 
-            var endpoint = _configuration["AI:Endpoint"] ?? "https://api.openai.com/v1/chat/completions";
-
-            var model = _configuration["AI:Model"] ?? "gpt-4.1-mini";
-
-            var apiKey = _configuration["AI:ApiKey"];
-
-            if (string.IsNullOrWhiteSpace(apiKey))
-            {
-                throw new InvalidOperationException("No se ha configurado AI:ApiKey.");
-            }
-
-            using var http = _httpClientFactory.CreateClient();
-
-            http.Timeout = TimeSpan.FromSeconds(90);
-
-            http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
-
-            //Añadir el mensaje del usuario al historial
             _conversationHistory.Add(new JsonObject
             {
                 ["role"] = "user",
                 ["content"] = userMessage
             });
 
-            //Obtener las herramientas disponibles en MCP
+            var provider = _configuration["AI:Provider"]?
+                .Trim()
+                .ToLowerInvariant();
+
+            // PROVEEDOR LOCAL
+            if (provider == "local")
+            {
+                return await ChatLocalAsync(
+                    userMessage,
+                    accessToken,
+                    cancellationToken);
+            }
+
+            // PROVEEDOR EXTERNO
+            var endpoint = _configuration["AI:Endpoint"]
+                ?? "https://api.openai.com/v1/chat/completions";
+
+            var model = _configuration["AI:Model"]
+                ?? "gpt-4.1-mini";
+
+            var apiKey = _configuration["AI:ApiKey"];
+
+            if (string.IsNullOrWhiteSpace(apiKey))
+            {
+                throw new InvalidOperationException(
+                    "No se ha configurado AI:ApiKey.");
+            }
+
+            using var http = _httpClientFactory.CreateClient();
+
+            http.Timeout = TimeSpan.FromSeconds(90);
+
+            http.DefaultRequestHeaders.Authorization =
+                new AuthenticationHeaderValue("Bearer", apiKey);
+
             var llmTools = BuildLlmTools();
 
             const int maxIterations = 5;
@@ -307,7 +486,6 @@ public sealed class MCPClientService : IAsyncDisposable
             {
                 cancellationToken.ThrowIfCancellationRequested();
 
-                //Preparar la petición al modelo
                 var requestBody = new JsonObject
                 {
                     ["model"] = model,
@@ -316,111 +494,129 @@ public sealed class MCPClientService : IAsyncDisposable
                         _conversationHistory
                             .Select(m => m.DeepClone())
                             .ToArray()),
-
                     ["tools"] = llmTools.DeepClone(),
                     ["tool_choice"] = "auto"
                 };
 
-                using var content = new StringContent(requestBody.ToJsonString(), Encoding.UTF8, "application/json");
+                using var content = new StringContent(
+                    requestBody.ToJsonString(),
+                    Encoding.UTF8,
+                    "application/json");
 
-                //Enviar petición al modelo
-                using var response = await http.PostAsync(endpoint, content, cancellationToken);
+                using var response = await http.PostAsync(
+                    endpoint,
+                    content,
+                    cancellationToken);
 
-                var responseText = await response.Content.ReadAsStringAsync(cancellationToken);
+                var responseText = await response.Content.ReadAsStringAsync(
+                    cancellationToken);
 
                 if (!response.IsSuccessStatusCode)
                 {
-                    throw new HttpRequestException($"Error del proveedor de IA: {response.StatusCode}. " +
-                        $"{responseText}",
+                    throw new HttpRequestException(
+                        $"Error del proveedor de IA: {response.StatusCode}. {responseText}",
                         null,
                         response.StatusCode);
                 }
 
                 using var document = JsonDocument.Parse(responseText);
 
-                var message = document.RootElement.GetProperty("choices")[0].GetProperty("message");
+                var message = document.RootElement
+                    .GetProperty("choices")[0]
+                    .GetProperty("message");
 
-                //Comprobar si el modelo necesita utilizar herramientas
-                if (message.TryGetProperty("tool_calls", out var toolCalls) && toolCalls.ValueKind == JsonValueKind.Array
+                if (message.TryGetProperty("tool_calls", out var toolCalls)
+                    && toolCalls.ValueKind == JsonValueKind.Array
                     && toolCalls.GetArrayLength() > 0)
                 {
-                    //Guardar la respuesta del modelo con sus tool_calls
-                    _conversationHistory.Add(JsonNode.Parse(message.GetRawText())!);
+                    _conversationHistory.Add(
+                        JsonNode.Parse(message.GetRawText())!);
 
-                    //Ejecutar las herramientas solicitadas
                     foreach (var toolCall in toolCalls.EnumerateArray())
                     {
                         cancellationToken.ThrowIfCancellationRequested();
 
-                        var callId = toolCall.GetProperty("id").GetString() 
-                            ?? throw new InvalidOperationException("El modelo no ha proporcionado el ID de la llamada.");
+                        var callId = toolCall.GetProperty("id").GetString()
+                            ?? throw new InvalidOperationException(
+                                "El modelo no ha proporcionado el ID de la llamada.");
 
                         var function = toolCall.GetProperty("function");
 
                         var toolName = function.GetProperty("name").GetString()
-                            ?? throw new InvalidOperationException("El modelo no ha indicado la herramienta.");
+                            ?? throw new InvalidOperationException(
+                                "El modelo no ha indicado la herramienta.");
 
-                        var argumentsJson = function.GetProperty("arguments").GetString() ?? "{}";
+                        var argumentsJson =
+                            function.GetProperty("arguments").GetString() ?? "{}";
 
-                        var arguments =JsonSerializer.Deserialize<Dictionary<string, object?>>(argumentsJson)
+                        var arguments =
+                            JsonSerializer.Deserialize<Dictionary<string, object?>>(
+                                argumentsJson)
                             ?? new Dictionary<string, object?>();
 
-                        _logger.LogInformation("Ejecutando herramienta MCP: {ToolName}", toolName);
+                        _logger.LogInformation(
+                            "Ejecutando herramienta MCP: {ToolName}",
+                            toolName);
 
-                        //Ejecutar herramienta mediante MCPClient
-                        var result = await CallToolAsync(accessToken, toolName, arguments, cancellationToken);
+                        var result = await CallToolAsync(
+                            accessToken,
+                            toolName,
+                            arguments,
+                            cancellationToken);
 
-                        //Añadir el resultado al historial
                         _conversationHistory.Add(new JsonObject
                         {
                             ["role"] = "tool",
                             ["tool_call_id"] = callId,
-                            ["content"] = JsonSerializer.Serialize(result)
+                            ["content"] = ExtractToolContent(result)
                         });
                     }
 
-                    //Volver a consultar al modelo con los resultados
                     continue;
                 }
 
-                //Si no necesita herramientas, tenemos la respuesta final
                 if (message.TryGetProperty("content", out var finalContent)
                     && finalContent.ValueKind == JsonValueKind.String)
                 {
                     var finalMessage = finalContent.GetString() ?? string.Empty;
 
-                    //Guardar también la respuesta del asistente
-                    _conversationHistory.Add(JsonNode.Parse(message.GetRawText())!);
+                    _conversationHistory.Add(
+                        JsonNode.Parse(message.GetRawText())!);
 
                     return finalMessage;
                 }
 
-                throw new InvalidOperationException("El modelo no ha devuelto una respuesta textual.");
+                throw new InvalidOperationException(
+                    "El modelo no ha devuelto una respuesta textual.");
             }
 
-            throw new InvalidOperationException("Se ha superado el máximo de iteraciones de herramientas.");
+            throw new InvalidOperationException(
+                "Se ha superado el máximo de iteraciones de herramientas.");
         }
         catch
         {
-            //Si falla una petición, eliminar sus mensajes incompletos
-            _conversationHistory.RemoveRange(initialHistoryCount, _conversationHistory.Count - initialHistoryCount);
+            _conversationHistory.RemoveRange(
+                initialHistoryCount,
+                _conversationHistory.Count - initialHistoryCount);
 
             throw;
         }
         finally
         {
-            // El proceso hijo conserva el JWT solo durante esta petición.
-            // Cerrarlo antes de permitir que otra petición utilice el servicio.
             try
             {
                 var client = _client;
+
                 _client = null;
                 _availableTools = null;
-                if (client is not null) await client.DisposeAsync();
+
+                if (client is not null)
+                    await client.DisposeAsync();
             }
             catch (Exception)
             {
-                _logger.LogWarning("No se pudo cerrar correctamente el proceso MCP.");
+                _logger.LogWarning(
+                    "No se pudo cerrar correctamente el proceso MCP.");
             }
             finally
             {
@@ -428,6 +624,7 @@ public sealed class MCPClientService : IAsyncDisposable
             }
         }
     }
+
 
 
     //LIBERAR RECURSOS
@@ -464,7 +661,7 @@ public sealed class MCPClientService : IAsyncDisposable
             try
             {
                 if (_disposed) return;
-                
+
                 _disposed = true;
 
                 if (_client is not null)

@@ -53,8 +53,10 @@ internal class Program
         builder.Services.AddHttpClient();
         //Singleton para tener el MCPServer en conexion
         builder.Services.AddSingleton<MCPClientService>();
+        //IA
+        builder.Services.AddSingleton<LocalLlmService>();
 
-        
+
         // Construir la aplicación con los servicios registrados
         var app = builder.Build();
         
@@ -127,7 +129,25 @@ internal class Program
 
         // Publicar los endpoints definidos en los controladores
         app.MapControllers();
-        
+
+        //TEST BORRAR
+        if (app.Environment.IsDevelopment())
+        {
+            app.MapGet("/test-local-llm", async (
+                LocalLlmService llm,
+                CancellationToken cancellationToken) =>
+            {
+                var response = await llm.GenerateAsync(
+                    "Explica brevemente quién fue Albert Einstein.",
+                    cancellationToken);
+
+                return Results.Ok(new { response });
+            });
+        }
+
+
+
+        Console.WriteLine($"ENTORNO ACTUAL: {app.Environment.EnvironmentName}");
         // Iniciar el servidor y mantenerlo en ejecución de forma asíncrona
         await app.RunAsync();
     }

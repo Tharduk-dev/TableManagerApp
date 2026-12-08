@@ -45,3 +45,6 @@ logs/
 ### Docker
 docker-compose.override.yml
 compose.override.yaml
+*.gguf
+TableManager.Api/Models/qwen2.5-1.5b-instruct-q4_k_m.gguf
+TableManager.Api/Models/qwen2.5-1.5b-instruct-q4_k_m.gguf

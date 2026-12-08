@@ -16,12 +16,17 @@
         <PackageReference Include="ModelContextProtocol" Version="2.4.1" />
         <PackageReference Include="ModelContextProtocol.Core" Version="2.4.1" />
         <PackageReference Include="Swashbuckle.AspNetCore" Version="11.0.1" />
+		<PackageReference Include="LLamaSharp" Version="0.30.0" />
+		<PackageReference Include="LLamaSharp.Backend.Cpu" Version="0.30.0" />
     </ItemGroup>
     
     <ItemGroup>
       <ProjectReference Include="..\TableManager.Contracts\TableManager.Contracts.csproj" />
       <ProjectReference Include="..\TableManager.Modelo\TableManager.Modelo.csproj" />
       <ProjectReference Include="..\TableManager.Repositorio\TableManager.Repositorio.csproj" />
+		<ProjectReference
+        Include="..\TableManager.MCPServer\TableManager.MCPServer.csproj"
+        ReferenceOutputAssembly="false" />
     </ItemGroup>
 
     <ItemGroup>
@@ -29,5 +34,37 @@
             <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
         </None>
     </ItemGroup>
+
+
+	<Target Name="CopyMcpServerFiles" AfterTargets="Build">
+
+		<PropertyGroup>
+			<McpServerOutputDir>$(MSBuildProjectDirectory)\..\TableManager.MCPServer\bin\$(Configuration)\net10.0\</McpServerOutputDir>
+			<McpServerDestinationDir>$(OutDir)mcpserver\</McpServerDestinationDir>
+		</PropertyGroup>
+
+		<Message Importance="High"
+				 Text="Carpeta origen MCPServer: $(McpServerOutputDir)" />
+
+		<Message Importance="High"
+				 Text="Carpeta destino MCPServer: $(McpServerDestinationDir)" />
+
+		<Error
+			Condition="!Exists('$(McpServerOutputDir)TableManager.MCPServer.dll')"
+			Text="No se encuentra TableManager.MCPServer.dll en $(McpServerOutputDir)" />
+
+		<ItemGroup>
+			<McpServerFiles Include="$(McpServerOutputDir)**\*.*" />
+		</ItemGroup>
+
+		<MakeDir Directories="$(McpServerDestinationDir)" />
+
+		<Copy
+			SourceFiles="@(McpServerFiles)"
+			DestinationFiles="@(McpServerFiles->'$(McpServerDestinationDir)%(RecursiveDir)%(Filename)%(Extension)')"
+			SkipUnchangedFiles="true" />
+
+	</Target>
+
 
 </Project>
