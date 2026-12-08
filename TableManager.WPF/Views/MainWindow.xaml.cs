@@ -15,19 +15,23 @@ public partial class MainWindow : Window
     public event Action? LogoutRequested;
     private readonly HttpNobelService _nobel;
     private readonly HttpPersistenceService _persistence;
+    private readonly HttpUserService _user;
+    private readonly string _username;
     
-    public MainWindow(string username, HttpNobelService nobel, HttpPersistenceService persistence)
+    public MainWindow(string username, HttpNobelService nobel, HttpPersistenceService persistence, HttpUserService user)
     {
         InitializeComponent();
 
         _nobel = nobel;
         _persistence = persistence;
+        _user = user;
+        _username = username;
         CurrentUserTextBlock.Text = username;
 
         ShowHome();
         
         // Se suscribe el programa al evento Loaded
-        Loaded += async  (_, _) => { await RefreshPersistenceModeAsync(); };
+        Loaded += async (_, _) => { await RefreshPersistenceModeAsync(); };
     }
     
     private void ShowHome()
@@ -39,33 +43,33 @@ public partial class MainWindow : Window
     // Consultar el modo de persistencia efectivo del servidor.
     public async Task RefreshPersistenceModeAsync()
     {
-        try
-        {
-            var mode = await _persistence.GetModeAsync();
-
-            var connected = mode == PersistenceMode.Connected;
-
-            PersistenceModeTextBlock.Text = connected
-                ? "Conectado"
-                : "Desconectado";
-
-            var brush = (Brush)FindResource(
-                connected ? "SuccessBrush" : "WarningBrush");
-
-            PersistenceModeTextBlock.Foreground = brush;
-            PersistenceModeIndicator.Fill = brush;
-        }
+        try { UpdatePersistenceMode(await _persistence.GetModeAsync()); }
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine(ex);
-
-            PersistenceModeTextBlock.Text = "Desconocido";
-
-            var brush = (Brush)FindResource("ErrorBrush");
-
-            PersistenceModeTextBlock.Foreground = brush;
-            PersistenceModeIndicator.Fill = brush;
+            UpdatePersistenceMode(null);
         }
+    }
+
+    // Reutilizar la actualización visual cuando Configuración ya ha consultado el modo.
+    private void UpdatePersistenceMode(PersistenceMode? mode)
+    {
+        PersistenceModeTextBlock.Text = mode switch
+        {
+            PersistenceMode.Connected => "Conectado",
+            PersistenceMode.Disconnected => "Desconectado",
+            _ => "Desconocido"
+        };
+
+        var brush = (Brush)FindResource(mode switch
+        {
+            PersistenceMode.Connected => "SuccessBrush",
+            PersistenceMode.Disconnected => "WarningBrush",
+            _ => "ErrorBrush"
+        });
+
+        PersistenceModeTextBlock.Foreground = brush;
+        PersistenceModeIndicator.Fill = brush;
     }
 
     private async void HomeButton_Click(object sender, RoutedEventArgs e)
@@ -80,6 +84,31 @@ public partial class MainWindow : Window
         var master = new NobelListView(_nobel);
         master.DetailRequested += nobel => ShowNobelDetail(master, nobel);
         MainContent.Content = master;
+        await RefreshPersistenceModeAsync();
+    }
+
+    private void ConfigurationButton_Click(object sender, RoutedEventArgs e)
+    {
+        PageTitleTextBlock.Text = "Configuración";
+        var configuration = new ConfigurationView(_nobel, _persistence);
+        configuration.ModeChanged += mode =>
+        {
+            if (ReferenceEquals(MainContent.Content, configuration)) UpdatePersistenceMode(mode);
+        };
+        MainContent.Content = configuration;
+    }
+
+    private async void UsersButton_Click(object sender, RoutedEventArgs e)
+    {
+        PageTitleTextBlock.Text = "Usuarios";
+        MainContent.Content = new UsersView(_user, _username);
+        await RefreshPersistenceModeAsync();
+    }
+
+    private async void AssistantButton_Click(object sender, RoutedEventArgs e)
+    {
+        PageTitleTextBlock.Text = "Asistente IA";
+        MainContent.Content = new AssistantView();
         await RefreshPersistenceModeAsync();
     }
 

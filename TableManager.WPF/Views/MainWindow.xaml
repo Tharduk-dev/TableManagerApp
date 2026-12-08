@@ -75,15 +75,15 @@
 
                 <Button Content="Configuración"
                         Style="{StaticResource NavigationButton}"
-                        IsEnabled="False"/>
+                        Click="ConfigurationButton_Click"/>
 
                 <Button Content="Usuarios"
                         Style="{StaticResource NavigationButton}"
-                        IsEnabled="False"/>
+                        Click="UsersButton_Click"/>
 
                 <Button Content="Asistente IA"
                         Style="{StaticResource NavigationButton}"
-                        IsEnabled="False"/>
+                        Click="AssistantButton_Click"/>
 
             </StackPanel>
         </DockPanel>
