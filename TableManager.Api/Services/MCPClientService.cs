@@ -1,8 +1,6 @@
 ﻿
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
-using TableManager.Contracts.Enums;
-using TableManager.Repositorio.Services;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
@@ -17,16 +15,12 @@ public sealed class MCPClientService : IAsyncDisposable
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly ILogger<MCPClientService> _logger;
     private readonly ILoggerFactory _loggerFactory;
-    private readonly PersistenceService _persistenceService;
 
     //Viene a ser como Lock pero en este caso solo en este servicio
     private readonly SemaphoreSlim _connectionLock = new(1, 1);
 
     private McpClient? _client;
     private IList<McpClientTool>? _availableTools;
-
-    private string? _connectedConnectionString;
-    private PersistenceMode? _connectedPersistenceMode;
 
     private bool _disposed;
 
@@ -71,44 +65,37 @@ public sealed class MCPClientService : IAsyncDisposable
         IHostEnvironment hostEnvironment,
         IHttpClientFactory httpClientFactory,
         ILogger<MCPClientService> logger,
-        ILoggerFactory loggerFactory,
-        PersistenceService persistenceService)
+        ILoggerFactory loggerFactory)
     {
         _configuration = configuration;
         _hostEnvironment = hostEnvironment;
         _httpClientFactory = httpClientFactory;
         _logger = logger;
         _loggerFactory = loggerFactory;
-        _persistenceService = persistenceService;
     }
 
     //CONEXIÓN CON MCP SERVER
 
-    private async Task EnsureConnectedAsync(CancellationToken cancellationToken)
+    private async Task EnsureConnectedAsync(string accessToken, CancellationToken cancellationToken)
     {
-        await GetClientAsync(cancellationToken);
+        await GetClientAsync(accessToken, cancellationToken);
     }
 
-    private async Task<McpClient> GetClientAsync(CancellationToken cancellationToken)
+    private async Task<McpClient> GetClientAsync(string accessToken, CancellationToken cancellationToken)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
 
-        var connectionString = _configuration.GetConnectionString("MariaDB");
-        var persistenceMode = _persistenceService.ActiveMode;
+        // La API es la única propietaria del DataSet y de los DAO.
+        var baseUrl = _configuration["McpServer:ApiBaseUrl"];
+        if (!Uri.TryCreate(baseUrl, UriKind.Absolute, out var apiUri)
+            || (apiUri.Scheme != Uri.UriSchemeHttp && apiUri.Scheme != Uri.UriSchemeHttps)
+            || !apiUri.IsLoopback || apiUri.AbsolutePath != "/"
+            || apiUri.UserInfo.Length != 0 || apiUri.Query.Length != 0 || apiUri.Fragment.Length != 0)
+            throw new InvalidOperationException("Configura McpServer:ApiBaseUrl con la URL local de la API.");
 
-        if (string.IsNullOrWhiteSpace(connectionString))
-        {
-            throw new InvalidOperationException("No está configurada ConnectionStrings:MariaDB.");
-        }
-
-        //Reutilizar la sesión si sigue activa y la configuración no ha cambiado
-        if (_client is not null
-            && !_client.Completion.IsCompleted
-            && _connectedConnectionString == connectionString
-            && _connectedPersistenceMode == persistenceMode)
-        {
+        // La conexión solo se reutiliza dentro de la petición de chat actual.
+        if (_client is not null && !_client.Completion.IsCompleted)
             return _client;
-        }
 
         await _connectionLock.WaitAsync(cancellationToken);
 
@@ -116,19 +103,10 @@ public sealed class MCPClientService : IAsyncDisposable
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
 
-            //Volver a comprobar después de adquirir el bloqueo
-            connectionString = _configuration.GetConnectionString("MariaDB");
-            persistenceMode = _persistenceService.ActiveMode;
-
-            if (_client is not null
-                && !_client.Completion.IsCompleted
-                && _connectedConnectionString == connectionString
-                && _connectedPersistenceMode == persistenceMode)
-            {
+            if (_client is not null && !_client.Completion.IsCompleted)
                 return _client;
-            }
 
-            //Cerrar la sesión anterior si ha terminado o cambiado la configuración
+            //Cerrar la sesión anterior si ha terminado
             if (_client is not null)
             {
                 _logger.LogInformation("Cerrando la sesión MCP anterior.");
@@ -144,8 +122,9 @@ public sealed class MCPClientService : IAsyncDisposable
             //Variables de entorno que necesita el proceso MCP
             var environmentVariables = StdioClientTransportOptions.GetDefaultEnvironmentVariables();
 
-            environmentVariables["ConnectionStrings__MariaDB"] = connectionString!;
-            environmentVariables["Persistence__Mode"] = persistenceMode.ToString();
+            // No pasar la cadena de conexión ni el JWT como argumentos visibles al LLM.
+            environmentVariables["Api__BaseUrl"] = apiUri.AbsoluteUri;
+            environmentVariables["Api__AccessToken"] = accessToken;
 
             var dotnetRoot = Environment.GetEnvironmentVariable("DOTNET_ROOT");
 
@@ -181,9 +160,6 @@ public sealed class MCPClientService : IAsyncDisposable
 
                 _client = client;
                 _availableTools = tools;
-
-                _connectedConnectionString = connectionString;
-                _connectedPersistenceMode = persistenceMode;
 
                 _logger.LogInformation(
                     "Conexión MCP establecida. Herramientas disponibles: {Count}",
@@ -230,23 +206,14 @@ public sealed class MCPClientService : IAsyncDisposable
         return path;
     }
 
-    //OBTENER HERRAMIENTAS MCP
-
-    public async Task<IList<McpClientTool>> GetToolsAsync(CancellationToken cancellationToken = default)
-    {
-        await EnsureConnectedAsync(cancellationToken);
-
-        return _availableTools!;
-    }
-
     //EJECUTAR HERRAMIENTA MCP
 
-    public async Task<CallToolResult> CallToolAsync(string toolName,IReadOnlyDictionary<string, object?>? arguments = null,
+    private async Task<CallToolResult> CallToolAsync(string accessToken, string toolName,IReadOnlyDictionary<string, object?>? arguments = null,
         CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(toolName);
 
-        var client = await GetClientAsync(cancellationToken);
+        var client = await GetClientAsync(accessToken, cancellationToken);
 
         if (!_availableTools!.Any(t => t.Name == toolName))
         {
@@ -291,9 +258,10 @@ public sealed class MCPClientService : IAsyncDisposable
     //COMUNICACIÓN CON EL MODELO DE IA
 
 
-    public async Task<string> ChatAsync(string userMessage, CancellationToken cancellationToken = default)
+    public async Task<string> ChatAsync(string userMessage, string accessToken, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(userMessage);
+        ArgumentException.ThrowIfNullOrWhiteSpace(accessToken);
 
         //Evitar que dos mensajes modifiquen simultáneamente el historial
         await _chatLock.WaitAsync(cancellationToken);
@@ -304,7 +272,7 @@ public sealed class MCPClientService : IAsyncDisposable
         try
         {
             //Asegurarnos de que MCP está conectado
-            await EnsureConnectedAsync(cancellationToken);
+            await EnsureConnectedAsync(accessToken, cancellationToken);
 
             var endpoint = _configuration["AI:Endpoint"] ?? "https://api.openai.com/v1/chat/completions";
 
@@ -400,7 +368,7 @@ public sealed class MCPClientService : IAsyncDisposable
                         _logger.LogInformation("Ejecutando herramienta MCP: {ToolName}", toolName);
 
                         //Ejecutar herramienta mediante MCPClient
-                        var result = await CallToolAsync(toolName, arguments, cancellationToken);
+                        var result = await CallToolAsync(accessToken, toolName, arguments, cancellationToken);
 
                         //Añadir el resultado al historial
                         _conversationHistory.Add(new JsonObject
@@ -441,7 +409,23 @@ public sealed class MCPClientService : IAsyncDisposable
         }
         finally
         {
-            _chatLock.Release();
+            // El proceso hijo conserva el JWT solo durante esta petición.
+            // Cerrarlo antes de permitir que otra petición utilice el servicio.
+            try
+            {
+                var client = _client;
+                _client = null;
+                _availableTools = null;
+                if (client is not null) await client.DisposeAsync();
+            }
+            catch (Exception)
+            {
+                _logger.LogWarning("No se pudo cerrar correctamente el proceso MCP.");
+            }
+            finally
+            {
+                _chatLock.Release();
+            }
         }
     }
 

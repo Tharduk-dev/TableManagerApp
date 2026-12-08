@@ -1,4 +1,5 @@
 ﻿
+using System.Net.Http.Headers;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TableManager.Api.Services;
@@ -20,7 +21,13 @@ public class ChatController(MCPClientService mcpClientService) : ControllerBase
         if (string.IsNullOrWhiteSpace(request.Message))
             return BadRequest("El mensaje no puede estar vacío.");
 
-        var response = await _mcpClientService.ChatAsync(request.Message,cancellationToken);
+        // Reutilizar el JWT de esta petición, ya validado por [Authorize].
+        if (!AuthenticationHeaderValue.TryParse(Request.Headers.Authorization.ToString(), out var authorization)
+            || !string.Equals(authorization.Scheme, "Bearer", StringComparison.OrdinalIgnoreCase)
+            || string.IsNullOrWhiteSpace(authorization.Parameter))
+            return Unauthorized();
+
+        var response = await _mcpClientService.ChatAsync(request.Message, authorization.Parameter, cancellationToken);
 
         return Ok(new ChatResponse(response));
     }

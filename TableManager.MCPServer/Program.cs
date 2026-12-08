@@ -1,13 +1,10 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using System.Net.Http.Headers;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using ModelContextProtocol.Server;
-using TableManager.Contracts.Enums;
-using TableManager.Repositorio;
-using TableManager.Repositorio.Data;
-using TableManager.Repositorio.Interfaces;
+using TableManager.ApiClient.Services;
 
 var builder = Host.CreateApplicationBuilder(args);
 
@@ -18,38 +15,30 @@ builder.Logging.AddConsole(options =>
     options.LogToStandardErrorThreshold = LogLevel.Trace;
 });
 
-var connectionString = builder.Configuration.GetConnectionString("MariaDB");
-if (string.IsNullOrWhiteSpace(connectionString))
-{
-    throw new InvalidOperationException("No se ha configurado ConnectionStrings:MariaDB para el servidor MCP.");
-}
+// El proceso MCP consulta la API local con el JWT de la petición que lo inició.
+var baseUrl = builder.Configuration["Api:BaseUrl"];
+var accessToken = builder.Configuration["Api:AccessToken"];
 
-var persistenceModeValue = builder.Configuration["Persistence:Mode"] ?? "Disconnected";
-if (!Enum.TryParse<PersistenceMode>(persistenceModeValue, ignoreCase: true, out var persistenceMode) || !Enum.IsDefined(persistenceMode))
-{
-    throw new InvalidOperationException($"El modo de persistencia '{persistenceModeValue}' no es válido.");
-}
+if (!Uri.TryCreate(baseUrl, UriKind.Absolute, out var apiUri)
+    || (apiUri.Scheme != Uri.UriSchemeHttp && apiUri.Scheme != Uri.UriSchemeHttps)
+    || !apiUri.IsLoopback || apiUri.AbsolutePath != "/"
+    || apiUri.UserInfo.Length != 0 || apiUri.Query.Length != 0 || apiUri.Fragment.Length != 0)
+    throw new InvalidOperationException("Api:BaseUrl debe ser la URL local de la API.");
 
-//El servidor MCP utiliza el mismo contrato e implementaciones del repositorio que la API
-if (persistenceMode == PersistenceMode.Disconnected)
-{
-    //En modo desconectado se carga una copia local de la tabla al iniciar el proceso MCP
-    var disconnectedDao = new NobelDisconnectedDao(connectionString);
-    disconnectedDao.LoadData();
+if (string.IsNullOrWhiteSpace(accessToken))
+    throw new InvalidOperationException("Falta el JWT de la petición de chat.");
 
-    builder.Services.AddSingleton(disconnectedDao);
-    builder.Services.AddSingleton<INobelDao>(serviceProvider =>
-        serviceProvider.GetRequiredService<NobelDisconnectedDao>());
-}
-else
+builder.Services.AddSingleton<HttpClient>(_ =>
 {
-    builder.Services.AddDbContext<ApplicationDbContext>(options =>
-        options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString)));
+    var client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false })
+    {
+        BaseAddress = apiUri
+    };
+    client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+    return client;
+});
 
-    builder.Services.AddScoped<NobelDao>();
-    builder.Services.AddScoped<INobelDao>(serviceProvider =>
-        serviceProvider.GetRequiredService<NobelDao>());
-}
+builder.Services.AddSingleton<HttpNobelService>();
 
 builder.Services
     .AddMcpServer()

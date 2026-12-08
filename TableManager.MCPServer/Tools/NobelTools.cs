@@ -2,7 +2,7 @@
 using ModelContextProtocol;
 using TableManager.Contracts.DTOs;
 using TableManager.Modelo;
-using TableManager.Repositorio.Interfaces;
+using TableManager.ApiClient.Services;
 using ModelContextProtocol.Server;
 
 namespace TableManager.MCPServer;
@@ -13,7 +13,7 @@ public static class NobelTools
     [McpServerTool(Name = "search_nobel_laureates", Title = "Buscar laureados Nobel", ReadOnly = true, Idempotent = true, OpenWorld = false)]
     [Description("Busca premios Nobel aplicando filtros opcionales y devuelve resultados paginados. Se pueden filtrar por año, país de nacimiento, nombre, categoría y sexo.")]
     public static async Task<PagedResult<NobelDto>> SearchNobelLaureates(
-        INobelDao dao,
+        HttpNobelService nobel,
         [Description("Año del premio (desde 1901).")]
         int? year = null,
         [Description("País de nacimiento del premio Nobel.")]
@@ -42,12 +42,12 @@ public static class NobelTools
             PageSize = pageSize
         };
 
-        return await dao.QueryAsync(query);
+        return await nobel.GetAllAsync(query);
     }
 
     [McpServerTool(Name = "get_nobel_by_id", Title = "Consultar premio Nobel por ID", ReadOnly = true, Idempotent = true, OpenWorld = false)]
     [Description("Obtiene todos los datos de un premio Nobel a partir de su identificador. Devuelve null si no existe.")]
-    public static async Task<NobelDto?> GetNobelById(INobelDao dao,
+    public static async Task<NobelDto?> GetNobelById(HttpNobelService nobel,
         [Description("Identificador del registro Nobel.")] int id)
     {
         if (id <= 0)
@@ -55,7 +55,7 @@ public static class NobelTools
             throw new McpException("El identificador debe ser mayor que cero.");
         }
 
-        return await dao.GetByIdAsync(id);
+        return await nobel.GetByIdAsync(id);
     }
 
     private static void ValidateSearchArguments(int? year, string? country, string? name, string? category, string? sex, int page, int pageSize)
