@@ -278,7 +278,7 @@ public sealed class MCPClientService : IAsyncDisposable
 
             var model = _configuration["AI:Model"] ?? "gpt-4.1-mini";
 
-            var apiKey = _configuration["AI:ApiKey"];
+            var apiKey = _configuration["AI:ApiKey"] ?? "empty";
 
             if (string.IsNullOrWhiteSpace(apiKey))
             {
@@ -301,7 +301,7 @@ public sealed class MCPClientService : IAsyncDisposable
             //Obtener las herramientas disponibles en MCP
             var llmTools = BuildLlmTools();
 
-            const int maxIterations = 5;
+            const int maxIterations = 7;
 
             for (int iteration = 0; iteration < maxIterations; iteration++)
             {
