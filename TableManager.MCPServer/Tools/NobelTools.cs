@@ -16,13 +16,13 @@ public static class NobelTools
         INobelDao dao,
         [Description("Año del premio (desde 1901).")]
         int? year = null,
-        [Description("País de nacimiento del laureado.")]
+        [Description("País de nacimiento del premio Nobel.")]
         string? country = null,
-        [Description("Nombre completo o parte del nombre del laureado.")]
+        [Description("Nombre completo o parte del nombre del premio Nobel.")]
         string? name = null,
         [Description("Categoría del premio, por ejemplo Physics, Chemistry o Peace.")]
         string? category = null,
-        [Description("Sexo del laureado, según los valores disponibles en los datos.")]
+        [Description("Sexo del premio Nobel, según los valores disponibles en los datos.")]
         string? sex = null,
         [Description("Número de página, empezando en 1.")]
         int page = 1,

@@ -24,4 +24,15 @@ public class ChatController(MCPClientService mcpClientService) : ControllerBase
 
         return Ok(new ChatResponse(response));
     }
+
+    //Limpiar conversación
+    [HttpDelete(Endpoints.Chat.ClearHistory)]
+    public async Task<IActionResult> ClearHistory(
+    CancellationToken cancellationToken)
+    {
+        await _mcpClientService.ClearConversationHistoryAsync(
+            cancellationToken);
+
+        return NoContent();
+    }
 }

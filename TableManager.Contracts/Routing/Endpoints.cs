@@ -74,9 +74,11 @@ public static class Endpoints
     {
         public const string BasePath = Base + "/chat";
         public const string SendMessage = "message";
+        public const string ClearHistory = "history";
 
         // Rutas para clientes
         public const string SendMessagePath = BasePath + "/" + SendMessage;
+        public const string ClearHistoryPath = BasePath + "/" + ClearHistory;
     }
 
 }

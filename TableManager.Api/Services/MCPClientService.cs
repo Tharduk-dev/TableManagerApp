@@ -448,6 +448,27 @@ public sealed class MCPClientService : IAsyncDisposable
 
     //LIBERAR RECURSOS
 
+    //limpiar conversación
+    public async Task ClearConversationHistoryAsync(CancellationToken cancellationToken = default)
+    {
+        await _chatLock.WaitAsync(cancellationToken);
+
+        try
+        {
+            //Mantener el mensaje system y eliminar el resto
+            if (_conversationHistory.Count > 1)
+            {
+                _conversationHistory.RemoveRange(1, _conversationHistory.Count - 1);
+            }
+
+            _logger.LogInformation("Historial de conversación eliminado.");
+        }
+        finally
+        {
+            _chatLock.Release();
+        }
+    }
+
     public async ValueTask DisposeAsync()
     {
         await _chatLock.WaitAsync();

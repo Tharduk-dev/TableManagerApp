@@ -25,7 +25,8 @@ class Program
     private static HttpUserService _user = null!;
     private static HttpNobelService _nobel = null!;
     private static HttpPersistenceService _persistence = null!;
-    
+    private static HttpChatService _chat = null!;
+
     static async Task Main(string[] args)
     {
         var builder = Host.CreateApplicationBuilder(
@@ -52,7 +53,8 @@ class Program
         _user = new HttpUserService(_client);
         _nobel = new HttpNobelService(_client);
         _persistence = new HttpPersistenceService(_client);
-        
+        _chat = new HttpChatService(_client);
+
         // CONSOLA
         while (true)
         {
@@ -143,6 +145,7 @@ class Program
                     .AddChoices(
                         "Listar premios Nobel",
                         "Buscar por ID",
+                        "Chat con IA",
                         "Crear registro",
                         "Modificar registro",
                         "Eliminar registro",
@@ -162,6 +165,10 @@ class Program
 
                 case "Buscar por ID":
                     await BuscarNobel();
+                    break;
+
+                case "Chat con IA":
+                    await Chat();
                     break;
 
                 case "Crear registro":
@@ -588,7 +595,72 @@ class Program
         
         AnsiConsole.MarkupLine($"[grey]Filtros activos:[/] [cyan]{Markup.Escape(string.Join(" | ", filters))}[/]");
     }
-    
+
+
+    //Chat de IA
+    private static async Task Chat()
+    {
+        AnsiConsole.Clear();
+
+        AnsiConsole.Write(new FigletText("TableManager AI").Centered().Color(Color.Cyan));
+
+        AnsiConsole.MarkupLine("[grey]Puedes realizar consultas sobre los Premios Nobel.[/]");
+        AnsiConsole.MarkupLine("[grey]Escribe /salir para volver al menú principal.[/]\n");
+
+        while (true)
+        {
+            var message = AnsiConsole.Prompt(new TextPrompt<string>("[bold cyan]Tú:[/]"));
+
+            //Comprobar si el usuario quiere salir del chat
+            if (message.Equals("/salir", StringComparison.OrdinalIgnoreCase))
+            {
+                AnsiConsole.MarkupLine("\n[yellow]Saliendo del chat...[/]");
+                break;
+            }
+
+            if (string.IsNullOrWhiteSpace(message))
+                continue;
+
+            try
+            {
+                //Mostrar el mensaje del usuario
+                AnsiConsole.MarkupLine($"\n[bold cyan]Tú:[/] {Markup.Escape(message)}");
+
+                //Enviar mensaje a la API y esperar la respuesta
+                var response = await AnsiConsole.Status().Spinner(Spinner.Known.Dots)
+                    .StartAsync("El asistente está pensando...", async _ => await _chat.SendMessageAsync(message));
+
+                //Mostrar respuesta del asistente
+                AnsiConsole.Write(new Panel(Markup.Escape(response.Message)).Header("[bold green]TableManager AI[/]")
+                        .BorderColor(Color.Green).Expand());
+
+                AnsiConsole.WriteLine();
+            }
+            catch (HttpRequestException ex)
+            {
+                AnsiConsole.MarkupLine($"[bold red]Error de comunicación con la API:[/] " + $"{Markup.Escape(ex.Message)}");
+            }
+            catch (Exception ex)
+            {
+                AnsiConsole.MarkupLine($"[bold red]Error:[/] {Markup.Escape(ex.Message)}");
+            }
+
+            AnsiConsole.WriteLine();
+        }
+
+        // Eliminar el historial al abandonar el chat.
+        try
+        {
+            await _chat.ClearHistoryAsync();
+            AnsiConsole.MarkupLine("[green]Historial de conversación eliminado.[/]");
+        }
+        catch (Exception ex)
+        {
+            AnsiConsole.MarkupLine($"[red]No se pudo eliminar el historial: " + $"{Markup.Escape(ex.Message)}[/]");
+        }
+    }
+
+
     // CSV
 
     private static async Task<string?> SeleccionarCsv()

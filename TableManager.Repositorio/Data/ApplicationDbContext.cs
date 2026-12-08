@@ -33,10 +33,4 @@ public class ApplicationDbContext(
             entity.Property(e => e.Id).ValueGeneratedOnAdd();
         });
     }
-    
-    
-    
-    
-    
-
 }
