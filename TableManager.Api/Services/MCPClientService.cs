@@ -306,11 +306,11 @@ public sealed class MCPClientService : IAsyncDisposable
             //Asegurarnos de que MCP está conectado
             await EnsureConnectedAsync(cancellationToken);
 
-            var endpoint = _configuration["AI:Endpoint"] ?? "https://api.openai.com/v1/chat/completions";
+            var endpoint = _configuration["AI:Endpoint"] ?? "http://192.168.100.209:11434/v1/chat/completions";
 
-            var model = _configuration["AI:Model"] ?? "gpt-4.1-mini";
+            var model = _configuration["AI:Model"] ?? "qwen3.5:9b";
 
-            var apiKey = _configuration["AI:ApiKey"];
+            var apiKey = _configuration["AI:ApiKey"] ?? "empty";
 
             if (string.IsNullOrWhiteSpace(apiKey))
             {
@@ -333,7 +333,7 @@ public sealed class MCPClientService : IAsyncDisposable
             //Obtener las herramientas disponibles en MCP
             var llmTools = BuildLlmTools();
 
-            const int maxIterations = 5;
+            const int maxIterations = 10;
 
             for (int iteration = 0; iteration < maxIterations; iteration++)
             {

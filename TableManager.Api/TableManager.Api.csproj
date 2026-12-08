@@ -30,4 +30,20 @@
         </None>
     </ItemGroup>
 
+	<ItemGroup>
+		<ProjectReference Include="..\TableManager.MCPServer\TableManager.MCPServer.csproj"
+						  ReferenceOutputAssembly="false" />
+	</ItemGroup>
+
+	<Target Name="CopyMCPServer" AfterTargets="Build">
+		<ItemGroup>
+			<MCPServerFiles Include="..\TableManager.MCPServer\bin\$(Configuration)\net10.0\**\*.*" />
+		</ItemGroup>
+
+		<Copy
+		  SourceFiles="@(MCPServerFiles)"
+		  DestinationFiles="@(MCPServerFiles->'$(OutDir)mcpserver\%(RecursiveDir)%(Filename)%(Extension)')"
+		  SkipUnchangedFiles="true" />
+	</Target>
+
 </Project>
