@@ -456,15 +456,31 @@ class Program
         AnsiConsole.Write(table);
     }
     
-    // Recoger los datos de un registro nuevo, confirmar y enviar la creación a la API
     private static async Task CrearNobel()
     {
-        var nobel = SolicitarDatosNobel();
-        if (!AnsiConsole.Confirm("¿Crear registro?"))
-            return;
+        var id = AnsiConsole.Ask<int>("ID del galardonado existente (0 para uno nuevo):", 0);
+        var nobel = new NobelDto();
+        
+        if (id != 0)
+        {
+            var laureates = await _nobel.GetLaureatesAsync();
+            var existing = laureates.FirstOrDefault(n => n.LaureateId == id);
+
+            if (existing is null)
+            {
+                AnsiConsole.MarkupLine("[red]El galardonado no existe[/]");
+                return;
+            }
+
+            nobel.CopyLaureateFrom(existing);
+            AnsiConsole.MarkupLine($"Galardonado: {Markup.Escape(nobel.FullName)}");
+        }
+
+        SolicitarDatosNobel(nobel, keepIdentity: id != 0);
+        
+        if (!AnsiConsole.Confirm("¿Crear registro?")) return;
 
         var result = await _nobel.CreateAsync(nobel);
-
         if (!result.Success)
         {
             AnsiConsole.MarkupLine($"[red]Error: {result.HttpStatusCode}[/]");
@@ -517,33 +533,35 @@ class Program
         AnsiConsole.MarkupLine("[green]Registro eliminado[/]");
     }
     
-    // Formulario común para la creación y edición de registros Nobel
-    private static NobelDto SolicitarDatosNobel(NobelDto? nobel = null)
+    // Formulario común para crear y editar registros
+    private static NobelDto SolicitarDatosNobel(NobelDto? nobel = null, bool keepIdentity = false)
     {
-        // Si no se recibe un registro, crear uno nuevo; en edición se conserva el objeto existente
         nobel ??= new NobelDto();
 
-        nobel.FullName = SolicitarTexto("Nombre", nobel.FullName);
         nobel.Year = AnsiConsole.Ask<int>("Año:", nobel.Year);
         nobel.Category = SolicitarTexto("Categoría", nobel.Category);
         nobel.Prize = SolicitarTexto("Premio", nobel.Prize);
         nobel.PrizeShare = SolicitarTexto("Participación", nobel.PrizeShare);
-        nobel.LaureateId = AnsiConsole.Ask<int>("Laureate ID:", nobel.LaureateId);
-        nobel.LaureateType = SolicitarTexto("Tipo", nobel.LaureateType);
-
         nobel.Motivation = SolicitarTexto("Motivación", nobel.Motivation);
-        nobel.BirthDate = SolicitarFecha("Fecha de nacimiento", nobel.BirthDate);
-        nobel.BirthCity = SolicitarTexto("Ciudad de nacimiento", nobel.BirthCity);
-        nobel.BirthCountry = SolicitarTexto("País de nacimiento", nobel.BirthCountry);
-        nobel.Sex = SolicitarTexto("Sexo", nobel.Sex);
+
+        if (!keepIdentity)
+        {
+            nobel.FullName = SolicitarTexto("Nombre", nobel.FullName);
+            nobel.LaureateType = SolicitarTexto("Tipo", nobel.LaureateType);
+            nobel.Sex = SolicitarTexto("Sexo", nobel.Sex);
+
+            nobel.BirthDate = SolicitarFecha("Fecha de nacimiento", nobel.BirthDate);
+            nobel.BirthCity = SolicitarTexto("Ciudad de nacimiento", nobel.BirthCity);
+            nobel.BirthCountry = SolicitarTexto("País de nacimiento", nobel.BirthCountry);
+
+            nobel.DeathDate = SolicitarFecha("Fecha de fallecimiento", nobel.DeathDate);
+            nobel.DeathCity = SolicitarTexto("Ciudad de fallecimiento", nobel.DeathCity);
+            nobel.DeathCountry = SolicitarTexto("País de fallecimiento", nobel.DeathCountry);
+        }
 
         nobel.OrganizationName = SolicitarTexto("Organización", nobel.OrganizationName);
         nobel.OrganizationCity = SolicitarTexto("Ciudad de organización", nobel.OrganizationCity);
         nobel.OrganizationCountry = SolicitarTexto("País de organización", nobel.OrganizationCountry);
-
-        nobel.DeathDate = SolicitarFecha("Fecha de fallecimiento", nobel.DeathDate);
-        nobel.DeathCity = SolicitarTexto("Ciudad de fallecimiento", nobel.DeathCity);
-        nobel.DeathCountry = SolicitarTexto("País de fallecimiento", nobel.DeathCountry);
 
         return nobel;
     }

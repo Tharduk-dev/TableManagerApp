@@ -93,7 +93,25 @@
                         <TextBlock Text="DATOS DEL GALARDONADO"
                                    Style="{StaticResource FormSectionTitle}"/>
 
-                        <UniformGrid Columns="2">
+                        <!-- Selector visible únicamente durante la creación -->
+                        <StackPanel x:Name="LaureateSelectorPanel"
+                                    Style="{StaticResource FormField}"
+                                    Visibility="Collapsed">
+
+                            <TextBlock Text="Seleccionar galardonado"
+                                       Style="{StaticResource FormLabel}"/>
+
+                            <ComboBox x:Name="LaureateComboBox"
+                                      DisplayMemberPath="Label"
+                                      SelectedValuePath="Nobel"
+                                      IsTextSearchEnabled="True"
+                                      MaxDropDownHeight="300"
+                                      SelectionChanged="LaureateComboBox_SelectionChanged"/>
+
+                        </StackPanel>
+
+                        <!-- Campos personales que podemos bloquear conjuntamente -->
+                        <UniformGrid x:Name="LaureateFields" Columns="2">
 
                             <StackPanel Style="{StaticResource FormField}">
                                 <TextBlock Text="Nombre completo *" Style="{StaticResource FormLabel}"/>
@@ -108,8 +126,9 @@
                             </StackPanel>
 
                             <StackPanel Style="{StaticResource FormField}">
-                                <TextBlock Text="ID del galardonado *" Style="{StaticResource FormLabel}"/>
-                                <TextBox x:Name="LaureateIdTextBox"/>
+                                <TextBlock Text="ID del galardonado" Style="{StaticResource FormLabel}"/>
+                                <TextBox x:Name="LaureateIdTextBox"
+                                         IsReadOnly="True"/>
                             </StackPanel>
 
                             <StackPanel Style="{StaticResource FormField}">
@@ -148,7 +167,7 @@
 
                     </StackPanel>
                 </Border>
-
+                
                 <!-- ORGANIZACIÓN -->
                 <Border Style="{StaticResource FormSection}">
                     <StackPanel>
@@ -190,7 +209,8 @@
                         <TextBlock Text="FALLECIMIENTO"
                                    Style="{StaticResource FormSectionTitle}"/>
 
-                        <UniformGrid Columns="2">
+                        <!-- Campos de fallecimiento bloqueables conjuntamente -->
+                        <UniformGrid x:Name="DeathFields" Columns="2">
 
                             <StackPanel Style="{StaticResource FormField}">
                                 <TextBlock Text="Fecha de fallecimiento" Style="{StaticResource FormLabel}"/>

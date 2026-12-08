@@ -33,34 +33,27 @@ public partial class NobelDetailView : UserControl
         _original = original;
 
         LoadForm();
+
+        if (_original is null)
+            Loaded += NobelDetailView_Loaded;
     }
 
-    // Cargar los catálogos y los valores del registro.
+    // Cargar los catálogos y los datos del premio.
     private void LoadForm()
     {
-        CategoryComboBox.ItemsSource = NobelCatalog
-            .WithCurrent(NobelCatalog.Categories, _original?.Category)
-            .ToList();
-
-        LaureateTypeComboBox.ItemsSource = NobelCatalog
-            .WithCurrent(NobelCatalog.LaureateTypes, _original?.LaureateType)
-            .ToList();
-
-        SexComboBox.ItemsSource = NobelCatalog
-            .WithCurrent(NobelCatalog.Sexes, _original?.Sex)
-            .Prepend(new NobelCatalog.Option("Sin especificar", ""))
-            .ToList();
+        CategoryComboBox.ItemsSource = NobelCatalog.WithCurrent(NobelCatalog.Categories, _original?.Category).ToList();
 
         BirthCountryComboBox.ItemsSource = CountryCatalog.Options;
         OrganizationCountryComboBox.ItemsSource = CountryCatalog.Options;
         DeathCountryComboBox.ItemsSource = CountryCatalog.Options;
 
-        SexComboBox.SelectedIndex = 0;
+        LoadLaureate(_original);
 
         if (_original is null)
         {
             TitleTextBlock.Text = "Nuevo premio Nobel";
             RecordIdTextBlock.Text = "El ID interno será asignado por el servidor";
+            LaureateSelectorPanel.Visibility = Visibility.Visible;
             return;
         }
 
@@ -73,22 +66,67 @@ public partial class NobelDetailView : UserControl
         PrizeShareTextBox.Text = _original.PrizeShare;
         MotivationTextBox.Text = _original.Motivation ?? "";
 
-        FullNameTextBox.Text = _original.FullName;
-        LaureateIdTextBox.Text = _original.LaureateId.ToString();
-        LaureateTypeComboBox.SelectedValue = _original.LaureateType;
-        SexComboBox.SelectedValue = _original.Sex ?? "";
-
-        BirthDateTextBox.Text = FormatDate(_original.BirthDate);
-        BirthCityTextBox.Text = _original.BirthCity ?? "";
-        BirthCountryComboBox.Text = _original.BirthCountry ?? "";
-
         OrganizationNameTextBox.Text = _original.OrganizationName ?? "";
         OrganizationCityTextBox.Text = _original.OrganizationCity ?? "";
         OrganizationCountryComboBox.Text = _original.OrganizationCountry ?? "";
+    }
+    
+    // Cargar o limpiar los datos personales del galardonado.
+    private void LoadLaureate(NobelDto? laureate)
+    {
+        LaureateTypeComboBox.ItemsSource = NobelCatalog
+            .WithCurrent(NobelCatalog.LaureateTypes, laureate?.LaureateType)
+            .ToList();
 
-        DeathDateTextBox.Text = FormatDate(_original.DeathDate);
-        DeathCityTextBox.Text = _original.DeathCity ?? "";
-        DeathCountryComboBox.Text = _original.DeathCountry ?? "";
+        SexComboBox.ItemsSource = NobelCatalog
+            .WithCurrent(NobelCatalog.Sexes, laureate?.Sex)
+            .Prepend(new NobelCatalog.Option("Sin especificar", ""))
+            .ToList();
+
+        LaureateIdTextBox.Text = laureate?.LaureateId.ToString() ?? "Automático";
+        FullNameTextBox.Text = laureate?.FullName ?? "";
+
+        LaureateTypeComboBox.SelectedValue = laureate?.LaureateType;
+        SexComboBox.SelectedValue = laureate?.Sex ?? "";
+
+        BirthDateTextBox.Text = FormatDate(laureate?.BirthDate);
+        BirthCityTextBox.Text = laureate?.BirthCity ?? "";
+        BirthCountryComboBox.Text = laureate?.BirthCountry ?? "";
+
+        DeathDateTextBox.Text = FormatDate(laureate?.DeathDate);
+        DeathCityTextBox.Text = laureate?.DeathCity ?? "";
+        DeathCountryComboBox.Text = laureate?.DeathCountry ?? "";
+    }
+    
+    // Recuperar los galardonados disponibles al crear un registro.
+    private async void NobelDetailView_Loaded(object sender, RoutedEventArgs e)
+    {
+        Loaded -= NobelDetailView_Loaded;
+        SetBusy(true);
+        SaveButton.Content = "Cargando...";
+        var loaded = false;
+
+        try
+        {
+            var laureates = await _nobel.GetLaureatesAsync();
+            LaureateComboBox.ItemsSource = laureates
+                .Select(n => new { Label = $"{n.FullName} (ID: {n.LaureateId})", Nobel = n })
+                .Prepend(new { Label = "Nuevo galardonado", Nobel = new NobelDto() })
+                .ToList();
+
+            LaureateComboBox.SelectedIndex = 0;
+            loaded = true;
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine(ex);
+            StatusTextBlock.Text = "No se han podido recuperar los galardonados.";
+        }
+        finally
+        {
+            SetBusy(false);
+            SaveButton.IsEnabled = loaded;
+        }
     }
 
     // Representar las fechas con el mismo formato utilizado en el CSV.
@@ -139,7 +177,7 @@ public partial class NobelDetailView : UserControl
 
         var yearText = YearTextBox.Text.Trim();
         var validYear = int.TryParse(yearText, out var year);
-        var validLaureateId = int.TryParse(LaureateIdTextBox.Text, out var laureateId);
+        var laureateId = _original?.LaureateId ?? (LaureateComboBox.SelectedValue as NobelDto)?.LaureateId ?? 0;
 
         var category = CategoryComboBox.SelectedValue as string;
         var laureateType = LaureateTypeComboBox.SelectedValue as string;
@@ -147,7 +185,9 @@ public partial class NobelDetailView : UserControl
         var validBirthDate = TryReadDate(BirthDateTextBox.Text, out var birthDate);
         var validDeathDate = TryReadDate(DeathDateTextBox.Text, out var deathDate);
 
-        if (!validYear || yearText.Length != 4 || year < 1901)
+        if (_original is null && LaureateComboBox.SelectedValue is not NobelDto)
+            errorText = "Selecciona un galardonado";
+        else if (!validYear || yearText.Length != 4 || year < 1901)
             errorText = "Introduce un año válido con formato AAAA";
         else if (string.IsNullOrWhiteSpace(category))
             errorText = "Selecciona una categoría";
@@ -157,8 +197,6 @@ public partial class NobelDetailView : UserControl
             errorText = "Introduce la participación en el premio";
         else if (string.IsNullOrWhiteSpace(FullNameTextBox.Text))
             errorText = "Introduce el nombre del galardonado";
-        else if (!validLaureateId || laureateId <= 0)
-            errorText = "Introduce un ID de galardonado válido";
         else if (string.IsNullOrWhiteSpace(laureateType))
             errorText = "Selecciona el tipo de galardonado";
         else if (!validBirthDate)
@@ -295,5 +333,17 @@ public partial class NobelDetailView : UserControl
         if (_isSaving) return;
 
         Finished?.Invoke(_refreshOnReturn);
+    }
+    
+    private void LaureateComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_original is not null) return;
+        if (LaureateComboBox.SelectedValue is not NobelDto selected) return;
+
+        var isNew = selected.LaureateId == 0;
+        LoadLaureate(isNew ? null : selected);
+
+        LaureateFields.IsEnabled = isNew;
+        DeathFields.IsEnabled = isNew;
     }
 }
