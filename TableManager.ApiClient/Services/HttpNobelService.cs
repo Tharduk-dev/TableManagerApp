@@ -15,6 +15,18 @@ namespace TableManager.ApiClient.Services;
 /// <param name="client">HttpClient compartido con la autenticación configurada.</param>
 public class HttpNobelService(HttpClient client)
 {
+    
+    // Consultar un registro; distinguir un 404 de otros errores HTTP
+    public async Task<NobelDto?> GetByIdAsync(int id)
+    {
+        using var response = await client.GetAsync(Endpoints.Nobel.GetByIdPath(id));
+        if (response.StatusCode == HttpStatusCode.NotFound) return null;
+
+        // Propagar los errores HTTP distintos de no encontrado
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<NobelDto>();
+    }
+    
     // Solicitar una página de registros aplicando los filtros indicados
     public async Task<PagedResult<NobelDto>> GetAllAsync(NobelQuery? query = null)
     {
@@ -45,16 +57,12 @@ public class HttpNobelService(HttpClient client)
         return await client.GetFromJsonAsync<PagedResult<NobelDto>>(url)
                ?? throw new InvalidDataException("Respuesta de la API incorrecta");
     }
-
-    // Consultar un registro; distinguir un 404 de otros errores HTTP
-    public async Task<NobelDto?> GetByIdAsync(int id)
+    
+    // Obtener el listado de galardonados
+    public async Task<List<NobelDto>> GetLaureatesAsync()
     {
-        using var response = await client.GetAsync(Endpoints.Nobel.GetByIdPath(id));
-        if (response.StatusCode == HttpStatusCode.NotFound) return null;
-
-        // Propagar los errores HTTP distintos de no encontrado
-        response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync<NobelDto>();
+        return await client.GetFromJsonAsync<List<NobelDto>>(Endpoints.Nobel.GetLaureatePath)
+            ?? throw new InvalidDataException("Respuesta de la API incorrecta");
     }
     
     // Enviar el nuevo registro y devolver el resultado, código HTTP y objeto creado si existe

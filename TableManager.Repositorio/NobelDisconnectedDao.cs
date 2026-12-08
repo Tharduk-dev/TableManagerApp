@@ -62,10 +62,33 @@ public class NobelDisconnectedDao(string connectionString) : INobelDao
     }
     
     // Crear una fila en memoria y registrar la inserción en el historial
-    public Task InsertAsync(NobelDto nobel)
+    public Task<bool> InsertAsync(NobelDto nobel)
     {
         lock (_lock)
         {
+            var nobelList = Table.AsEnumerable()
+                .Where(row => row.RowState != DataRowState.Deleted)
+                .Select(DataRowMapper<NobelDto>.ToDto).ToList();
+            
+            // Si es una nueva inserción
+            if (nobel.LaureateId == 0)
+            {
+                nobel.LaureateId = nobelList.Select(n => n.LaureateId).DefaultIfEmpty(0).Max() + 1;
+            }
+            // Si devolvemos el LaureateId de un registro existente reusamos su LaureateId
+            else
+            {
+                var existing = nobelList
+                    .Where(n => n.LaureateId == nobel.LaureateId)
+                    .OrderByDescending(n => n.Year)
+                    .ThenBy(n => n.Id)
+                    .FirstOrDefault();
+                
+                if (existing is null) return Task.FromResult(false);
+                
+                nobel.CopyLaureateFrom(existing);
+            }
+            
             var row = Table.NewRow();
             DataRowMapper<NobelDto>.ToRow(nobel, row, nameof(NobelDto.Id));
             row[nameof(NobelDto.Id)] = _nextId;
@@ -79,7 +102,7 @@ public class NobelDisconnectedDao(string connectionString) : INobelDao
             var operation = new NobelOperation(OperationType.Insert, null, DataRowMapper<NobelDto>.ToDto(row));
             _history.Push(operation);
             
-            return Task.CompletedTask;
+            return Task.FromResult(true);
         }
     }
 

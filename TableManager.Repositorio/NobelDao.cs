@@ -28,11 +28,36 @@ public class NobelDao (ApplicationDbContext context) : INobelDao
         return await context.NobelData.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
     }
 
-    // Añadir el registro y guardar los cambios; la base de datos genera su ID
-    public async Task InsertAsync(NobelDto nobel)
+    // Añadir el registro y guardar los cambios la base de datos genera su ID
+    // Gestiona la lógica para LaureateId 
+    public async Task<bool> InsertAsync(NobelDto nobel)
     {
+        using var transaction = await context.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+        if (nobel.LaureateId == 0)
+        {
+            var maxId = await context.NobelData.Select(n => (int?)n.LaureateId).MaxAsync() ?? 0;
+            nobel.LaureateId = maxId + 1;
+        }
+        else
+        {
+            var existing = await context.NobelData
+                .AsNoTracking()
+                .Where(n => n.LaureateId == nobel.LaureateId)
+                .OrderByDescending(n => n.Year)
+                .ThenBy(n => n.Id)
+                .FirstOrDefaultAsync();
+
+            if (existing is null) return false;
+            
+            nobel.CopyLaureateFrom(existing);
+        }
+            
+        
         context.NobelData.Add(nobel);
         await context.SaveChangesAsync();
+        await transaction.CommitAsync();
+
+        return true;
     }
 
     // Marcar el objeto recibido como modificado y guardar los cambios

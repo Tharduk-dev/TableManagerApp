@@ -42,6 +42,7 @@ public static class Endpoints
         public const string BasePath = Base + "/nobel";
         public const string GetAll = "list";
         public const string GetById = "{id:int}";
+        public const string GetLaureates = "laureates";
         public const string Create = "";
         public const string Update = "{id:int}";
         public const string Delete = "{id:int}";
@@ -50,6 +51,7 @@ public static class Endpoints
         
         // Rutas para clientes
         public const string GetAllPath = BasePath + "/" + GetAll;
+        public const string GetLaureatePath = BasePath + "/" + GetLaureates;
         public const string CreatePath = BasePath;
         public const string ValidateCsvPath = BasePath + "/" + ValidateCsv;
         public const string ImportCsvPath = BasePath + "/" + ImportCsv;

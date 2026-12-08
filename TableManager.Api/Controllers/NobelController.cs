@@ -28,13 +28,6 @@ public class NobelController(
     AuthService authService
 ) : Controller
 {
-    // Consultar los registros aplicando los filtros y la paginación recibidos en la URL
-    [HttpGet(Endpoints.Nobel.GetAll)]
-    public async Task<ActionResult<PagedResult<NobelDto>>> GetAll([FromQuery] NobelQuery query)
-    {
-        return Ok(await dao.QueryAsync(query));
-    }
-
     // Consultar un registro por su identificador interno; devolver 404 si no existe
     [HttpGet(Endpoints.Nobel.GetById)]
     public async Task<ActionResult<NobelDto>> GetById(int id)
@@ -43,8 +36,30 @@ public class NobelController(
         if (nobel is null) return NotFound();
         return Ok(nobel);
     }
+    
+    // Consultar los registros aplicando los filtros y la paginación recibidos en la URL
+    [HttpGet(Endpoints.Nobel.GetAll)]
+    public async Task<ActionResult<PagedResult<NobelDto>>> GetAll([FromQuery] NobelQuery query)
+    {
+        return Ok(await dao.QueryAsync(query));
+    }
+
+    // Recuperar un registro representativo de cada galardonado
+    [HttpGet(Endpoints.Nobel.GetLaureates)]
+    public async Task<ActionResult<List<NobelDto>>> GetLaureates()
+    {
+        var nobelList = await dao.GetAllAsync();
+        var laureateList = nobelList.Where(n => n.LaureateId > 0)
+            .GroupBy(n => n.LaureateId)
+            .Select(g => g.OrderByDescending(n => n.Year).ThenBy(n => n.Id).First())
+            .OrderBy(n => n.FullName)
+            .ToList();
+        
+        return Ok(laureateList);
+    }
 
     // Crear un registro utilizando el identificador asignado por la persistencia
+    // reutilizando o no el galardonado (LaureateId)
     [HttpPost(Endpoints.Nobel.Create)]
     public async Task<ActionResult<NobelDto>> Create([FromBody] NobelDto dto)
     {
@@ -52,19 +67,26 @@ public class NobelController(
         if (dto.Id != 0)
             return BadRequest("No se puede asignar un ID manualmente");
         
-        await dao.InsertAsync(dto);
+        if (dto.LaureateId < 0)
+            return BadRequest("ID de galardonado incorrecto");
+
+        if (!await dao.InsertAsync(dto))
+            return BadRequest("El galardonado no existe");
+        
         return Ok(dto);
     }
 
-    // Modificar un registro existente
+    // Modificar un registro existente conservando los identificadores
     [HttpPut(Endpoints.Nobel.Update)]
     public async Task<ActionResult<NobelDto>> Update(int id, [FromBody] NobelDto dto)
     {
         // Comprobar que la ruta y el objeto recibido identifican el mismo registro
         if (id != dto.Id)
             return BadRequest("Los ids no coinciden");
-        if (await dao.GetByIdAsync(dto.Id) is null)
-            return NotFound("No existe ningun nobel con ese id");
+
+        var original = await dao.GetByIdAsync(id);
+        if (original is null) return NotFound("No existe ningun Nobel con ese ID");
+        if (original.LaureateId != dto.LaureateId) return BadRequest("ID de galardonado no se puede modificar");
         
         await dao.UpdateAsync(dto);
         return Ok(dto);

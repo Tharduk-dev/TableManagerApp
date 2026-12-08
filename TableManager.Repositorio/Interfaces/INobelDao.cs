@@ -13,7 +13,7 @@ public interface INobelDao
     // Operaciones CRUD compartidas por ambos mecanismos de persistencia
     Task<List<NobelDto>> GetAllAsync();
     Task<NobelDto?> GetByIdAsync(int id);
-    Task InsertAsync(NobelDto nobel);
+    Task<bool> InsertAsync(NobelDto nobel);
     Task UpdateAsync(NobelDto nobel);
     Task DeleteAsync(NobelDto nobel);
 
