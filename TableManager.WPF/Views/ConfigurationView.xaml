@@ -10,7 +10,7 @@
         </Grid.RowDefinitions>
         <StackPanel Margin="0,0,0,20">
             <TextBlock Text="Configuración" Style="{StaticResource PageTitle}"/>
-            <TextBlock Text="Gestiona el acceso a datos y la importación del dataset."
+            <TextBlock Text="Gestiona el acceso a datos, el enrutador IA y la importación del dataset."
                        Foreground="{StaticResource TextSecondaryBrush}" Margin="0,6,0,0" TextWrapping="Wrap"/>
         </StackPanel>
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
@@ -39,6 +39,30 @@
                             <Button Content="Actualizar estado" Style="{StaticResource SecondaryButton}" Click="RefreshButton_Click" Margin="0,0,8,0"/>
                             <Button x:Name="ChangeModeButton" Content="Cambiar modo" Style="{StaticResource PrimaryButton}" IsEnabled="False" Click="ChangeModeButton_Click"/>
                         </StackPanel>
+                    </StackPanel>
+                </Border>
+                <!-- ENRUTAMIENTO IA -->
+                <Border Style="{StaticResource FormSection}">
+                    <StackPanel>
+                        <TextBlock Text="ENRUTAMIENTO IA" Style="{StaticResource FormSectionTitle}"/>
+                        <TextBlock x:Name="RoutingModeTextBlock" Text="Consultando..." Margin="6,0,0,6" FontWeight="SemiBold"/>
+                        <TextBlock Text="Híbrido: reglas primero y LLM para el resto. Solo LLM: todas las consultas pasan al modelo. El cambio es global."
+                                   Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="6,0,6,8"/>
+                        <UniformGrid Columns="2">
+                            <StackPanel Style="{StaticResource FormField}">
+                                <TextBlock Text="Modo solicitado" Style="{StaticResource FormLabel}"/>
+                                <ComboBox x:Name="RoutingComboBox" SelectedValuePath="Tag">
+                                    <ComboBoxItem Content="Híbrido (reglas + LLM)" Tag="Hybrid"/>
+                                    <ComboBoxItem Content="Solo LLM" Tag="LlmOnly"/>
+                                </ComboBox>
+                            </StackPanel>
+                            <StackPanel Style="{StaticResource FormField}">
+                                <TextBlock Text="Contraseña actual" Style="{StaticResource FormLabel}"/>
+                                <PasswordBox x:Name="RoutingPasswordBox"/>
+                            </StackPanel>
+                        </UniformGrid>
+                        <Button x:Name="ChangeRoutingButton" Content="Cambiar enrutador" Style="{StaticResource PrimaryButton}"
+                                IsEnabled="False" Click="ChangeRoutingButton_Click" HorizontalAlignment="Right" Margin="6,12,6,0"/>
                     </StackPanel>
                 </Border>
                 <!-- CAMBIOS PENDIENTES -->

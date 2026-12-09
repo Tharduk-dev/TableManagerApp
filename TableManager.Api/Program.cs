@@ -26,7 +26,10 @@ internal class Program
     {
         // Crear el host web y cargar la configuración del entorno
         var builder = WebApplication.CreateBuilder(args);
-        
+        // La selección guardada desde un cliente prevalece sobre el modo inicial
+        builder.Configuration.AddJsonFile(ChatRoutingOptions.FileName,
+            optional: true, reloadOnChange: true);
+
         // Registrar los controladores y la documentación de la API
         builder.Services.AddControllers();
 
@@ -50,6 +53,9 @@ internal class Program
         builder.Services.AddPersistence(builder.Configuration);
 
         //Para el chat
+        builder.Services.AddOptions<ChatRoutingOptions>()
+            .Bind(builder.Configuration.GetSection(ChatRoutingOptions.SectionName))
+            .Validate(o => Enum.IsDefined(o.Mode), "Modo de enrutamiento desconocido").ValidateOnStart();
         builder.Services.AddHttpClient();
         //Singleton para tener el MCPServer en conexion
         builder.Services.AddSingleton<MCPClientService>();

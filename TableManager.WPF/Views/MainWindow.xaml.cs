@@ -98,7 +98,7 @@ public partial class MainWindow : Window
     private void ConfigurationButton_Click(object sender, RoutedEventArgs e)
     {
         PageTitleTextBlock.Text = "Configuración";
-        var configuration = new ConfigurationView(_nobel, _persistence);
+        var configuration = new ConfigurationView(_nobel, _persistence, _chat);
         configuration.ModeChanged += mode =>
         {
             if (ReferenceEquals(MainContent.Content, configuration)) UpdatePersistenceMode(mode);

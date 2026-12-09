@@ -18,7 +18,9 @@ public partial class ConfigurationView : UserControl
 {
     private readonly HttpNobelService _nobel;
     private readonly HttpPersistenceService _persistence;
+    private readonly HttpChatService _chat;
     private PersistenceMode? _mode;
+    private ChatRoutingMode? _routingMode;
     private bool _hasChanges;
     private bool _busy;
     private string? _filePath;
@@ -26,11 +28,12 @@ public partial class ConfigurationView : UserControl
 
     public event Action<PersistenceMode?>? ModeChanged;
 
-    public ConfigurationView(HttpNobelService nobel, HttpPersistenceService persistence)
+    public ConfigurationView(HttpNobelService nobel, HttpPersistenceService persistence, HttpChatService chat)
     {
         InitializeComponent();
         _nobel = nobel;
         _persistence = persistence;
+        _chat = chat;
     }
 
     private async void ConfigurationView_Loaded(object sender, RoutedEventArgs e)
@@ -44,6 +47,8 @@ public partial class ConfigurationView : UserControl
     {
         _mode = null;
         _hasChanges = false;
+        _routingMode = null;
+        RoutingModeTextBlock.Text = "Consultando...";
         ActiveModeTextBlock.Text = "Consultando...";
         ChangesTextBlock.Text = "Consultando...";
         try
@@ -67,6 +72,19 @@ public partial class ConfigurationView : UserControl
         {
             ModeChanged?.Invoke(_mode);
         }
+
+        try
+        {
+            _routingMode = await _chat.GetRoutingModeAsync();
+            RoutingComboBox.SelectedValue = _routingMode.Value.ToString();
+            RoutingModeTextBlock.Text = _routingMode == ChatRoutingMode.Hybrid
+                ? "Modo activo: Híbrido (reglas + LLM)" : "Modo activo: Solo LLM";
+        }
+        catch
+        {
+            RoutingModeTextBlock.Text = "Modo activo: Desconocido";
+            throw;
+        }
     }
 
     private void SetBusy(bool busy)
@@ -74,6 +92,7 @@ public partial class ConfigurationView : UserControl
         _busy = busy;
         ActionPanel.IsEnabled = !busy;
         ChangeModeButton.IsEnabled = !busy && _mode.HasValue;
+        ChangeRoutingButton.IsEnabled = !busy && _routingMode.HasValue;
         SaveButton.IsEnabled = !busy && _mode == PersistenceMode.Disconnected && _hasChanges;
         UndoButton.IsEnabled = !busy && _mode == PersistenceMode.Disconnected;
         ValidateButton.IsEnabled = !busy && _filePath is not null;
@@ -151,6 +170,21 @@ public partial class ConfigurationView : UserControl
         {
             using var response = await _persistence.ChangeModeAsync(mode, password);
             if (response.IsSuccessStatusCode) ShowStatus("Modo actualizado correctamente.");
+            else await ShowErrorAsync(response);
+        }, refresh: true);
+    }
+
+    private async void ChangeRoutingButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_busy || !Enum.TryParse<ChatRoutingMode>(RoutingComboBox.SelectedValue as string, out var mode)) return;
+        if (mode == _routingMode) { ShowStatus("Ese enrutador ya está activo."); return; }
+        var password = RoutingPasswordBox.Password;
+        if (string.IsNullOrWhiteSpace(password)) { ShowStatus("Introduce tu contraseña actual.", true); return; }
+        RoutingPasswordBox.Clear();
+        await RunAsync(async () =>
+        {
+            using var response = await _chat.ChangeRoutingModeAsync(mode, password);
+            if (response.IsSuccessStatusCode) ShowStatus("Enrutador actualizado correctamente.");
             else await ShowErrorAsync(response);
         }, refresh: true);
     }

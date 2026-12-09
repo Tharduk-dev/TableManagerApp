@@ -1,0 +1,10 @@
+<Solution>
+  <Project Path="TableManager.Api/TableManager.Api.csproj" />
+  <Project Path="TableManager.ApiClient/TableManager.ApiClient.csproj" />
+  <Project Path="TableManager.Consola/TableManager.Consola.csproj" />
+  <Project Path="TableManager.Contracts/TableManager.Contracts.csproj" />
+  <Project Path="TableManager.MCPServer/TableManager.MCPServer.csproj" />
+  <Project Path="TableManager.Modelo/TableManager.Modelo.csproj" />
+  <Project Path="TableManager.Repositorio/TableManager.Repositorio.csproj" />
+  <Project Path="TableManager.WPF/TableManager.WPF.csproj" />
+</Solution>

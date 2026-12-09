@@ -169,6 +169,7 @@ class Program
                         "Modificar registro",
                         "Eliminar registro",
                         "Cambiar modo de persistencia",
+                        "Cambiar enrutador IA",
                         "Guardar cambios pendientes",
                         "Deshacer último cambio",
                         "Importar CSV",
@@ -206,6 +207,10 @@ class Program
                     await CambiarModoPersistencia();
                     break;
 
+                case "Cambiar enrutador IA":
+                    await CambiarEnrutador();
+                    break;
+
                 case "Guardar cambios pendientes":
                     await GuardarCambios();
                     break;
@@ -230,6 +235,36 @@ class Program
 
             AnsiConsole.MarkupLine("\n[grey]Pulsa una tecla para continuar...[/]");
             Console.ReadKey(true);
+        }
+    }
+
+    //Cambia entre llm o reglas y llm
+    private static async Task CambiarEnrutador()
+    {
+        try
+        {
+            var actual = await _chat.GetRoutingModeAsync();
+            AnsiConsole.MarkupLine($"[cyan]Enrutador activo: {actual}[/]");
+            var opcion = AnsiConsole.Prompt(new SelectionPrompt<string>().Title("Selecciona el modo de enrutamiento")
+                .AddChoices("Híbrido (reglas + LLM)", "Solo LLM", "Cancelar"));
+            if (opcion == "Cancelar") return;
+
+            var nuevo = opcion == "Solo LLM" ? ChatRoutingMode.LlmOnly : ChatRoutingMode.Hybrid;
+            if (nuevo == actual) return;
+
+            var password = AnsiConsole.Prompt(new TextPrompt<string>("[cyan]Contraseña actual:[/]").Secret());
+            using var response = await _chat.ChangeRoutingModeAsync(nuevo, password);
+            
+            if (response.IsSuccessStatusCode)
+                AnsiConsole.MarkupLine($"[green]Enrutador activo: {await _chat.GetRoutingModeAsync()}[/]");
+            else if (response.StatusCode == HttpStatusCode.Forbidden)
+                AnsiConsole.MarkupLine("[red]Contraseña incorrecta o acceso denegado.[/]");
+            else
+                AnsiConsole.MarkupLine($"[red]No se pudo cambiar el enrutador ({(int)response.StatusCode}).[/]");
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            AnsiConsole.MarkupLine("[red]No se pudo consultar o cambiar el enrutador. Comprueba el servidor.[/]");
         }
     }
     

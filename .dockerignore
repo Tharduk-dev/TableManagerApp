@@ -17,6 +17,8 @@
 **/appsettings.Local.json
 **/appsettings.Production.json
 **/appsettings.Staging.json
+**/appsettings.ChatRouting.json
+**/appsettings.ChatRouting.json.tmp
 **/secrets.json
 **/*.pfx
 **/*.p12

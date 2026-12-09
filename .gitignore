@@ -23,6 +23,8 @@ appsettings.Development.json
 appsettings.Local.json
 appsettings.Production.json
 appsettings.Staging.json
+appsettings.ChatRouting.json
+appsettings.ChatRouting.json.tmp
 
 ### Secretos y certificados
 secrets.json

@@ -5,7 +5,10 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Microsoft.Extensions.Options;
+using TableManager.Api.Options;
 using TableManager.Contracts.DTOs;
+using TableManager.Contracts.Enums;
 
 namespace TableManager.Api.Services;
 
@@ -16,6 +19,7 @@ public sealed class MCPClientService : IAsyncDisposable
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly ILogger<MCPClientService> _logger;
     private readonly ILoggerFactory _loggerFactory;
+    private readonly IOptionsMonitor<ChatRoutingOptions> _routingOptions;
 
     //Viene a ser como Lock pero en este caso solo en este servicio
     private readonly SemaphoreSlim _connectionLock = new(1, 1);
@@ -66,13 +70,15 @@ public sealed class MCPClientService : IAsyncDisposable
         IHostEnvironment hostEnvironment,
         IHttpClientFactory httpClientFactory,
         ILogger<MCPClientService> logger,
-        ILoggerFactory loggerFactory)
+        ILoggerFactory loggerFactory,
+        IOptionsMonitor<ChatRoutingOptions> routingOptions)
     {
         _configuration = configuration;
         _hostEnvironment = hostEnvironment;
         _httpClientFactory = httpClientFactory;
         _logger = logger;
         _loggerFactory = loggerFactory;
+        _routingOptions = routingOptions;
     }
 
     //CONEXIÓN CON MCP SERVER
@@ -422,19 +428,15 @@ public sealed class MCPClientService : IAsyncDisposable
             //Asegurarnos de que MCP está conectado
             await EnsureConnectedAsync(accessToken, cancellationToken);
 
-            // Comprobar si el usuario ha introducido un comando rápido
-            var quickResponse = await TryHandleQuickCommandAsync(
-                userMessage, accessToken, cancellationToken);
-
-            if (quickResponse is not null)
+            // En modo híbrido, las reglas tienen prioridad; el resto pasa al LLM.
+            if (_routingOptions.CurrentValue.Mode == ChatRoutingMode.Hybrid)
             {
-                return quickResponse;
+                var quickResponse = await TryHandleQuickCommandAsync(userMessage, accessToken, cancellationToken);
+                if (quickResponse is not null) return quickResponse;
             }
 
             var endpoint = _configuration["AI:Endpoint"] ?? "https://api.openai.com/v1/chat/completions";
-
             var model = _configuration["AI:Model"] ?? "gpt-4.1-mini";
-
             var apiKey = _configuration["AI:ApiKey"] ?? "empty";
 
             if (string.IsNullOrWhiteSpace(apiKey))
@@ -443,9 +445,7 @@ public sealed class MCPClientService : IAsyncDisposable
             }
 
             using var http = _httpClientFactory.CreateClient();
-
             http.Timeout = TimeSpan.FromSeconds(90);
-
             http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
 
             //Añadir el mensaje del usuario al historial
@@ -457,7 +457,6 @@ public sealed class MCPClientService : IAsyncDisposable
 
             //Obtener las herramientas disponibles en MCP
             var llmTools = BuildLlmTools();
-
             const int maxIterations = 7;
 
             for (int iteration = 0; iteration < maxIterations; iteration++)
@@ -482,7 +481,6 @@ public sealed class MCPClientService : IAsyncDisposable
 
                 //Enviar petición al modelo
                 using var response = await http.PostAsync(endpoint, content, cancellationToken);
-
                 var responseText = await response.Content.ReadAsStringAsync(cancellationToken);
 
                 if (!response.IsSuccessStatusCode)
