@@ -54,13 +54,13 @@
                         Background="{StaticResource AccentBrush}"
                         Margin="0,24"/>
 
-                <TextBlock Text="Explora el legado de quienes&#10;cambiaron el mundo."
+                <TextBlock Text="José Manuel Carpintero Pérez&#10;Héctor Ibáñez Domínguez"
                            TextAlignment="Center"
                            Foreground="#B3C0CE"
                            FontSize="14"/>
             </StackPanel>
 
-            <TextBlock Text="PROYECTO RA1 · .NET"
+            <TextBlock Text="PROYECTO FINAL RA1 · CIFP Carlos III de Cartagena"
                        Foreground="#8597AC"
                        FontSize="11"
                        HorizontalAlignment="Center"
