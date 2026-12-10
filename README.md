@@ -157,8 +157,90 @@ Los datos de MariaDB se conservan en su volumen. Los cambios pendientes del Data
 
 ### Cliente de consola
 
-<!-- Añadir capturas: login, menú, listado, CRUD, configuración, importación y asistente IA. -->
+<p>
+<img width="1512" height="904" alt="s001" src="https://github.com/user-attachments/assets/18a5c244-8e10-45a8-91ab-198707931873" />
+</p>
+
+<p>
+<img width="1511" height="907" alt="s002" src="https://github.com/user-attachments/assets/90f5dc31-56ef-4bf6-be7d-7edf4f6b1fd2" />
+</p>
+
+<p>
+<img width="1146" height="640" alt="s003" src="https://github.com/user-attachments/assets/aee71115-7b31-472d-9fac-0640f751203b" />
+</p>
+
+<p>
+<img width="847" height="901" alt="s004" src="https://github.com/user-attachments/assets/8bfa45a1-f411-4cc5-a402-5ae1ba8ab36e" />
+</p>
+
+<p>
+<img width="675" height="667" alt="s006" src="https://github.com/user-attachments/assets/4aa95807-1a75-4a60-a5d8-d8266b2006df" />
+</p>
+
+<p>
+<img width="682" height="526" alt="s007" src="https://github.com/user-attachments/assets/57b76a8a-10dc-4fd1-a1b9-584f2cbc7533" />
+</p>
+
+<p>
+<img width="1276" height="897" alt="s008" src="https://github.com/user-attachments/assets/511f54a8-38d8-4fc4-a67f-6e7efa98b92b" />
+</p>
+
+<p>
+<img width="1446" height="647" alt="s009" src="https://github.com/user-attachments/assets/4305da96-0abd-4b50-a330-f9409e918e4a" />
+</p>
+
+<p>
+<img width="1124" height="758" alt="s010" src="https://github.com/user-attachments/assets/55aabc36-f1f2-412a-8f15-d201d4e72d6d" />
+</p>
+
+<p>
+<img width="493" height="205" alt="s011" src="https://github.com/user-attachments/assets/ef3dad1d-4d2a-4e41-a53b-2a8c786b1c66" />
+</p>
+
+<p>
+<img width="643" height="379" alt="s012" src="https://github.com/user-attachments/assets/9a753642-0026-4b78-9634-e4b6f99ceea2" />
+</p>
+
+<p>
+<img width="413" height="370" alt="s013" src="https://github.com/user-attachments/assets/491e5830-3219-46e3-8956-6bbdfbe2604b" />
+</p>
+
+<p>
+<img width="568" height="451" alt="s014" src="https://github.com/user-attachments/assets/5ca702c1-b9d3-4a8b-9c2a-5be67e46f0e7" />
+</p>
+
 
 ### Cliente WPF
 
-<!-- Añadir capturas: login, inicio, Master/Detail, configuración, usuarios y asistente IA. -->
+<p>
+<img width="898" height="519" alt="s015" src="https://github.com/user-attachments/assets/64980b76-8487-478f-b734-0d37d80aa8dd" />
+</p>
+
+<p>
+<img width="1275" height="797" alt="s016" src="https://github.com/user-attachments/assets/ef562fce-41a2-42d8-90c6-b1c3f006b06e" />
+</p>
+
+<p>
+<img width="1280" height="797" alt="s017" src="https://github.com/user-attachments/assets/038c86b3-60b5-4ad4-bb7b-fc8813023253" />
+</p>
+
+<p>
+<img width="1278" height="799" alt="s018" src="https://github.com/user-attachments/assets/5ea31e75-4a15-4a3f-a7e0-bd0c2fb5e4e4" />
+</p>
+
+<p>
+<img width="1279" height="796" alt="s019" src="https://github.com/user-attachments/assets/4aa14eac-d92b-4c7d-8bce-7d66442fd1f6" />
+</p>
+
+<p>
+<img width="1275" height="797" alt="s021" src="https://github.com/user-attachments/assets/77a91725-45c4-4258-8131-a43dd13a785f" />
+</p>
+
+<p>
+<img width="1273" height="797" alt="s022" src="https://github.com/user-attachments/assets/1b8d00c2-4c78-42d8-af76-1bd7d2201bd6" />
+</p>
+
+<p>
+<img width="1274" height="873" alt="s023" src="https://github.com/user-attachments/assets/5514e888-f132-4842-b22b-15793c08be05" />
+</p>
+
