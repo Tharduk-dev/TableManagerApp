@@ -4,13 +4,11 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Options;
-using MySql.Data.MySqlClient;
 
 using TableManager.Api.Extensions;
 using TableManager.Api.Options;
 using TableManager.Api.Services;
 using TableManager.Modelo;
-using TableManager.Repositorio;
 using TableManager.Repositorio.Data;
 using TableManager.Repositorio.Interfaces;
 
@@ -26,9 +24,6 @@ internal class Program
     {
         // Crear el host web y cargar la configuración del entorno
         var builder = WebApplication.CreateBuilder(args);
-        // La selección guardada desde un cliente prevalece sobre el modo inicial
-        builder.Configuration.AddJsonFile(ChatRoutingOptions.FileName,
-            optional: true, reloadOnChange: true);
 
         // Registrar los controladores y la documentación de la API
         builder.Services.AddControllers();
@@ -51,15 +46,13 @@ internal class Program
         
         // Registrar los DAO y la configuración del modo de persistencia
         builder.Services.AddPersistence(builder.Configuration);
-
-        //Para el chat
-        builder.Services.AddOptions<ChatRoutingOptions>()
-            .Bind(builder.Configuration.GetSection(ChatRoutingOptions.SectionName))
-            .Validate(o => Enum.IsDefined(o.Mode), "Modo de enrutamiento desconocido").ValidateOnStart();
-        builder.Services.AddHttpClient();
+        
+        // Registrar options del MCP
+        builder.Services.AddChatRouting(builder.Configuration);
         //Singleton para tener el MCPServer en conexion
         builder.Services.AddSingleton<MCPClientService>();
-
+        
+        builder.Services.AddHttpClient();
         
         // Construir la aplicación con los servicios registrados
         var app = builder.Build();
