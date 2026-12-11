@@ -51,7 +51,7 @@ internal class Program
         builder.Services.AddChatRouting(builder.Configuration);
         //Singleton para tener el MCPServer en conexion
         builder.Services.AddSingleton<MCPClientService>();
-        
+        // Cliente para la conexión con LLM externo
         builder.Services.AddHttpClient();
         
         // Construir la aplicación con los servicios registrados
