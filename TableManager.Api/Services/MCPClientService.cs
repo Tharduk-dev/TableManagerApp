@@ -240,10 +240,7 @@ public sealed class MCPClientService : IAsyncDisposable
     }
 
     //Palabras clave para el chat
-    private async Task<ChatResponse?> TryHandleQuickCommandAsync(
-    string userMessage,
-    string accessToken,
-    CancellationToken cancellationToken)
+    private async Task<ChatResponse?> TryHandleQuickCommandAsync(string userMessage, string accessToken, CancellationToken cancellationToken)
     {
         var input = userMessage.Trim();
 

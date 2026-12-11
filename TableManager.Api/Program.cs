@@ -37,8 +37,8 @@ internal class Program
 
         // Registrar la autenticación JWT y los servicios que se resuelven por petición
         builder.Services.AddJwtAuthentication(builder.Configuration);
-        builder.Services.AddAuthorization();
-        builder.Services.AddScoped<AuthService>();
+        builder.Services.AddAuthorization(); // Permite aplicar restricciones de acceso
+        builder.Services.AddScoped<AuthService>(); // Se crea el servicio por ambito de petición
         builder.Services.AddScoped<TokenService>();
         builder.Services.AddScoped<NobelCsvService>();
         
